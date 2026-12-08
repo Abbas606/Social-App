@@ -37,8 +37,13 @@ cookie uses `Secure` in production and `SameSite=Lax`. Invalid credentials
 return `401`; invalid sign-in details return `400`.
 
 `POST /api/auth/signout` requires a valid token, clears the `accessToken`
-cookie, and returns `200`. The frontend must also discard the token returned
-by signup/signin from its in-memory state or storage after sign-out succeeds.
+cookie, and returns `200`. The frontend does not persist the response-body
+token; on successful sign-out it clears its local profile state and returns to
+the sign-in screen.
+
+`GET /api/profile/me` returns the signed-in user's `name`, `email`, `bio`, and
+`profileImageUrl`. The profile name is the signup username; bio and image URL
+are optional and are initially empty.
 
 All endpoints except `POST /api/auth/signup`, `POST /api/auth/signin`, and
 `GET`/`HEAD /health` require a valid token. The `authenticate` middleware from
@@ -47,3 +52,13 @@ All endpoints except `POST /api/auth/signup`, `POST /api/auth/signin`, and
 If both are present, the header takes precedence. Missing, invalid, and expired
 tokens return `401`. Verified user IDs are available as
 `res.locals.auth.userId`.
+
+## Frontend
+
+The React + TypeScript frontend lives in `client/`. Run the API with `npm run
+dev` from the project root, then in another terminal run `npm install` and
+`npm run dev` from `client/`. Open the Vite URL shown in the terminal. The
+frontend signs in through the API, uses the HttpOnly cookie to load the
+profile, and does not persist the response-body token in browser storage. The
+profile name uses the existing username; bio and image URL are currently
+optional fields for a later profile-editing feature.
