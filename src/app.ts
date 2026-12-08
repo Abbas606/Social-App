@@ -16,6 +16,6 @@ app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
     return res.status(400).json({ error: "Malformed JSON request body." });
   }
 
-  console.error(error);
+  console.error("Unhandled API error");
   return res.status(500).json({ error: "An unexpected error occurred." });
 });
