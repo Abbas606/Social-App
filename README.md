@@ -26,5 +26,7 @@ details return `400`.
 
 `POST /api/auth/signin` accepts an email and password. On success it returns
 `200` with the public user fields and a one-hour JWT. The token's `sub` claim
-contains the user ID and its `exp` claim contains the expiry time. Invalid
-credentials return `401`; invalid sign-in details return `400`.
+contains the user ID and its `exp` claim contains the expiry time. The same
+token is set in an `HttpOnly` `accessToken` cookie; the cookie uses `Secure` in
+production and `SameSite=Lax`. Invalid credentials return `401`; invalid
+sign-in details return `400`.

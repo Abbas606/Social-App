@@ -1,12 +1,13 @@
 import { Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
-import { Router } from "express";
+import { Response, Router } from "express";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
 import { config } from "../config";
 import { prisma } from "../lib/prisma";
 
 const router = Router();
+const accessTokenLifetimeSeconds = 60 * 60;
 
 const emailSchema = z.string().trim().toLowerCase().email().max(254);
 const passwordSchema = z
@@ -37,7 +38,17 @@ const signInSchema = z.object({
 function createAccessToken(userId: string): string {
   return jwt.sign({}, config.jwtSecret, {
     subject: userId,
-    expiresIn: "1h",
+    expiresIn: accessTokenLifetimeSeconds,
+  });
+}
+
+function setAccessTokenCookie(res: Response, token: string): void {
+  res.cookie("accessToken", token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: accessTokenLifetimeSeconds * 1000,
+    path: "/",
   });
 }
 
@@ -106,9 +117,12 @@ router.post("/signin", async (req, res) => {
   }
 
   const { id, username, email, createdAt } = user;
+  const token = createAccessToken(id);
+  setAccessTokenCookie(res, token);
+
   return res.status(200).json({
     user: { id, username, email, createdAt },
-    token: createAccessToken(id),
+    token,
   });
 });
 
