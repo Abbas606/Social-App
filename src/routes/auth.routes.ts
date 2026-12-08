@@ -8,6 +8,15 @@ import { prisma } from "../lib/prisma";
 
 const router = Router();
 
+const emailSchema = z.string().trim().toLowerCase().email().max(254);
+const passwordSchema = z
+  .string()
+  .min(8, "Password must be at least 8 characters long.")
+  .max(72)
+  .refine((password) => Buffer.byteLength(password, "utf8") <= 72, {
+    message: "Password must not exceed 72 bytes.",
+  });
+
 const signUpSchema = z.object({
   username: z
     .string()
@@ -16,15 +25,21 @@ const signUpSchema = z.object({
     .min(3)
     .max(30)
     .regex(/^[a-z0-9_]+$/, "Use only letters, numbers, and underscores."),
-  email: z.string().trim().toLowerCase().email().max(254),
-  password: z
-    .string()
-    .min(8, "Password must be at least 8 characters long.")
-    .max(72)
-    .refine((password) => Buffer.byteLength(password, "utf8") <= 72, {
-      message: "Password must not exceed 72 bytes.",
-    }),
+  email: emailSchema,
+  password: passwordSchema,
 });
+
+const signInSchema = z.object({
+  email: emailSchema,
+  password: passwordSchema,
+});
+
+function createAccessToken(userId: string): string {
+  return jwt.sign({}, config.jwtSecret, {
+    subject: userId,
+    expiresIn: "1h",
+  });
+}
 
 router.post("/signup", async (req, res) => {
   const parsed = signUpSchema.safeParse(req.body);
@@ -47,13 +62,7 @@ router.post("/signup", async (req, res) => {
       data: { username, email, passwordHash },
       select: { id: true, username: true, email: true, createdAt: true },
     });
-
-    const token = jwt.sign({}, config.jwtSecret, {
-      subject: user.id,
-      expiresIn: "1h",
-    });
-
-    return res.status(201).json({ user, token });
+    return res.status(201).json({ user, token: createAccessToken(user.id) });
   } catch (error) {
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -66,6 +75,41 @@ router.post("/signup", async (req, res) => {
 
     throw error;
   }
+});
+
+router.post("/signin", async (req, res) => {
+  const parsed = signInSchema.safeParse(req.body);
+
+  if (!parsed.success) {
+    return res.status(400).json({
+      error: "Invalid sign-in details.",
+      details: parsed.error.issues.map((issue) => ({
+        field: issue.path.join("."),
+        message: issue.message,
+      })),
+    });
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { email: parsed.data.email },
+    select: {
+      id: true,
+      username: true,
+      email: true,
+      createdAt: true,
+      passwordHash: true,
+    },
+  });
+
+  if (!user || !(await bcrypt.compare(parsed.data.password, user.passwordHash))) {
+    return res.status(401).json({ error: "Invalid email or password." });
+  }
+
+  const { id, username, email, createdAt } = user;
+  return res.status(200).json({
+    user: { id, username, email, createdAt },
+    token: createAccessToken(id),
+  });
 });
 
 export default router;
