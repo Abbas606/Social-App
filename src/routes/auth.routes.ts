@@ -1,0 +1,71 @@
+import { Prisma } from "@prisma/client";
+import bcrypt from "bcryptjs";
+import { Router } from "express";
+import jwt from "jsonwebtoken";
+import { z } from "zod";
+import { config } from "../config";
+import { prisma } from "../lib/prisma";
+
+const router = Router();
+
+const signUpSchema = z.object({
+  username: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(3)
+    .max(30)
+    .regex(/^[a-z0-9_]+$/, "Use only letters, numbers, and underscores."),
+  email: z.string().trim().toLowerCase().email().max(254),
+  password: z
+    .string()
+    .min(8)
+    .max(72)
+    .refine((password) => Buffer.byteLength(password, "utf8") <= 72, {
+      message: "Password must not exceed 72 bytes.",
+    }),
+});
+
+router.post("/signup", async (req, res) => {
+  const parsed = signUpSchema.safeParse(req.body);
+
+  if (!parsed.success) {
+    return res.status(400).json({
+      error: "Invalid signup details.",
+      details: parsed.error.issues.map((issue) => ({
+        field: issue.path.join("."),
+        message: issue.message,
+      })),
+    });
+  }
+
+  const { username, email, password } = parsed.data;
+  const passwordHash = await bcrypt.hash(password, 12);
+
+  try {
+    const user = await prisma.user.create({
+      data: { username, email, passwordHash },
+      select: { id: true, username: true, email: true, createdAt: true },
+    });
+
+    const token = jwt.sign({}, config.jwtSecret, {
+      subject: user.id,
+      expiresIn: "1h",
+    });
+
+    return res.status(201).json({ user, token });
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      return res.status(409).json({
+        error: "That username or email is already registered.",
+      });
+    }
+
+    throw error;
+  }
+});
+
+export default router;

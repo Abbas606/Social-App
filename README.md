@@ -1,0 +1,24 @@
+# Social app API
+
+## Setup
+
+1. Install Node.js and PostgreSQL.
+2. Copy `.env.example` to `.env` and set `DATABASE_URL` to your PostgreSQL database.
+3. Replace `JWT_SECRET` with a random secret of at least 32 characters.
+4. Install dependencies with `npm install`.
+5. Create the database tables with `npm run db:migrate -- --name init`.
+6. Start the development server with `npm run dev`.
+
+The API listens on port `3000` by default. `POST /api/auth/signup` accepts:
+
+```json
+{
+  "username": "sample_user",
+  "email": "user@example.com",
+  "password": "a-secure-password"
+}
+```
+
+On success it returns `201` with the created user and a one-hour JWT. Usernames
+and email addresses are normalized to lowercase. Duplicate usernames or email
+addresses return `409`; invalid signup details return `400`.
