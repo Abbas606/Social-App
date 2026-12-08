@@ -36,6 +36,10 @@ in an `HttpOnly` `accessToken` cookie whose lifetime matches the JWT; the
 cookie uses `Secure` in production and `SameSite=Lax`. Invalid credentials
 return `401`; invalid sign-in details return `400`.
 
+`POST /api/auth/signout` requires a valid token, clears the `accessToken`
+cookie, and returns `200`. The frontend must also discard the token returned
+by signup/signin from its in-memory state or storage after sign-out succeeds.
+
 All endpoints except `POST /api/auth/signup`, `POST /api/auth/signin`, and
 `GET`/`HEAD /health` require a valid token. The `authenticate` middleware from
 `src/middleware/authenticate.ts` accepts a Bearer token from the

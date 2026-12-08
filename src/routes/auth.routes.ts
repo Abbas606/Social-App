@@ -34,6 +34,13 @@ const signInSchema = z.object({
   password: passwordSchema,
 });
 
+const accessTokenCookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "lax" as const,
+  path: "/",
+};
+
 function createAccessToken(userId: string): string {
   return jwt.sign({}, config.jwtSecret, {
     subject: userId,
@@ -43,12 +50,13 @@ function createAccessToken(userId: string): string {
 
 function setAccessTokenCookie(res: Response, token: string): void {
   res.cookie("accessToken", token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    ...accessTokenCookieOptions,
     maxAge: config.jwtExpiresInSeconds * 1000,
-    path: "/",
   });
+}
+
+function clearAccessTokenCookie(res: Response): void {
+  res.clearCookie("accessToken", accessTokenCookieOptions);
 }
 
 router.post("/signup", async (req, res) => {
@@ -123,6 +131,11 @@ router.post("/signin", async (req, res) => {
     user: { id, username, email, createdAt },
     token,
   });
+});
+
+router.post("/signout", (_req, res) => {
+  clearAccessTokenCookie(res);
+  return res.status(200).json({ message: "Signed out." });
 });
 
 export default router;
