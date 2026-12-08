@@ -30,3 +30,9 @@ contains the user ID and its `exp` claim contains the expiry time. The same
 token is set in an `HttpOnly` `accessToken` cookie; the cookie uses `Secure` in
 production and `SameSite=Lax`. Invalid credentials return `401`; invalid
 sign-in details return `400`.
+
+Protected routes can use the `authenticate` middleware from
+`src/middleware/authenticate.ts`. It accepts a Bearer token from the
+`Authorization` header, or the `accessToken` cookie if that header is absent.
+If both are present, the header takes precedence. Verified user IDs are
+available as `res.locals.auth.userId`.
