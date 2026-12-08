@@ -7,7 +7,6 @@ import { config } from "../config";
 import { prisma } from "../lib/prisma";
 
 const router = Router();
-const accessTokenLifetimeSeconds = 60 * 60;
 
 const emailSchema = z.string().trim().toLowerCase().email().max(254);
 const passwordSchema = z
@@ -38,7 +37,7 @@ const signInSchema = z.object({
 function createAccessToken(userId: string): string {
   return jwt.sign({}, config.jwtSecret, {
     subject: userId,
-    expiresIn: accessTokenLifetimeSeconds,
+    expiresIn: config.jwtExpiresInSeconds,
   });
 }
 
@@ -47,7 +46,7 @@ function setAccessTokenCookie(res: Response, token: string): void {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
-    maxAge: accessTokenLifetimeSeconds * 1000,
+    maxAge: config.jwtExpiresInSeconds * 1000,
     path: "/",
   });
 }
