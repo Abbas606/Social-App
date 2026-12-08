@@ -19,6 +19,7 @@ The API listens on port `3000` by default. `POST /api/auth/signup` accepts:
 }
 ```
 
-On success it returns `201` with the created user and a one-hour JWT. Usernames
-and email addresses are normalized to lowercase. Duplicate usernames or email
-addresses return `409`; invalid signup details return `400`.
+On success it returns `201` with the created user and a one-hour JWT. Usernames and email addresses are normalized to lowercase. PostgreSQL's
+`citext` type enforces email uniqueness without regard to case at the database
+level. Duplicate usernames or email addresses return `409`; invalid signup
+details return `400`.
