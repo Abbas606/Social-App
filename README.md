@@ -9,7 +9,9 @@
 5. Create the database tables with `npm run db:migrate -- --name init`.
 6. Start the development server with `npm run dev`.
 
-The API listens on port `3000` by default. `POST /api/auth/signup` accepts:
+The API listens on port `3000` by default. `GET /health` (and `HEAD /health`)
+is public; `GET` returns `200` with `{ "status": "ok" }`.
+`POST /api/auth/signup` accepts:
 
 ```json
 {
@@ -31,8 +33,10 @@ token is set in an `HttpOnly` `accessToken` cookie; the cookie uses `Secure` in
 production and `SameSite=Lax`. Invalid credentials return `401`; invalid
 sign-in details return `400`.
 
-Protected routes can use the `authenticate` middleware from
-`src/middleware/authenticate.ts`. It accepts a Bearer token from the
+All endpoints except `POST /api/auth/signup`, `POST /api/auth/signin`, and
+`GET`/`HEAD /health` require a valid token. The `authenticate` middleware from
+`src/middleware/authenticate.ts` accepts a Bearer token from the
 `Authorization` header, or the `accessToken` cookie if that header is absent.
-If both are present, the header takes precedence. Verified user IDs are
-available as `res.locals.auth.userId`.
+If both are present, the header takes precedence. Missing, invalid, and expired
+tokens return `401`. Verified user IDs are available as
+`res.locals.auth.userId`.
