@@ -32,4 +32,5 @@ model Post {
   updatedAt DateTime @updatedAt
 
   @@index([authorId, createdAt])
+  @@index([createdAt, id])
 }

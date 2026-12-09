@@ -25,10 +25,16 @@ interface Post {
   body: string | null;
   imageUrl: string | null;
   createdAt: string;
+  author: { username: string };
 }
 
 interface PostResponse {
   post: Post;
+}
+
+interface PostsPageResponse {
+  posts: Post[];
+  nextCursor: string | null;
 }
 
 class ApiError extends Error {
@@ -200,6 +206,9 @@ function SignInForm({ error, busy, onSubmit }: SignInFormProps) {
 interface ProfileViewProps {
   profile: Profile;
   posts: Post[];
+  feedError: string;
+  loadingPosts: boolean;
+  hasMorePosts: boolean;
   error: string;
   signingOut: boolean;
   saving: boolean;
@@ -212,11 +221,16 @@ interface ProfileViewProps {
     body: string,
     image: File | null,
   ) => Promise<void>;
+  onLoadMorePosts: () => void;
+  onRetryPosts: () => void;
 }
 
 function ProfileView({
   profile,
   posts,
+  feedError,
+  loadingPosts,
+  hasMorePosts,
   error,
   signingOut,
   saving,
@@ -225,6 +239,8 @@ function ProfileView({
   onSave,
   onUploadImage,
   onCreatePost,
+  onLoadMorePosts,
+  onRetryPosts,
 }: ProfileViewProps) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(profile.name);
@@ -608,17 +624,30 @@ function ProfileView({
             </div>
           </form>
 
+          {feedError && (
+            <p className="form-error feed-error" role="alert">
+              {feedError}
+            </p>
+          )}
+          {posts.length === 0 && loadingPosts && (
+            <p className="feed-status" aria-live="polite">
+              Loading posts...
+            </p>
+          )}
+          {posts.length === 0 && !loadingPosts && !feedError && (
+            <p className="feed-status">No posts yet. Be the first to share.</p>
+          )}
           {posts.length > 0 && (
             <div className="recent-posts">
-              <h3>Just shared</h3>
+              <h3>Community feed</h3>
               {posts.map((post) => (
                 <article className="recent-post" key={post.id}>
                   <div className="recent-post-avatar" aria-hidden="true">
-                    {profile.name.charAt(0).toUpperCase()}
+                    {post.author.username.charAt(0).toUpperCase()}
                   </div>
                   <div className="recent-post-body">
                     <div className="recent-post-meta">
-                      <strong>{profile.name}</strong>
+                      <strong>{post.author.username}</strong>
                       <time dateTime={post.createdAt}>
                         {new Date(post.createdAt).toLocaleString()}
                       </time>
@@ -638,6 +667,26 @@ function ProfileView({
               ))}
             </div>
           )}
+          {posts.length > 0 && hasMorePosts && (
+            <button
+              className="load-more-posts"
+              disabled={loadingPosts}
+              onClick={onLoadMorePosts}
+              type="button"
+            >
+              {loadingPosts ? "Loading..." : "Load more"}
+            </button>
+          )}
+          {feedError && (
+            <button
+              className="load-more-posts"
+              disabled={loadingPosts}
+              onClick={onRetryPosts}
+              type="button"
+            >
+              Retry
+            </button>
+          )}
         </section>
 
         <p className="profile-footnote">
@@ -656,11 +705,46 @@ function ProfileView({
 export default function App() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [posts, setPosts] = useState<Post[]>([]);
+  const [nextPostCursor, setNextPostCursor] = useState<string | null>(null);
+  const [hasMorePosts, setHasMorePosts] = useState(false);
+  const [loadingPosts, setLoadingPosts] = useState(false);
+  const [feedError, setFeedError] = useState("");
   const [screen, setScreen] = useState<"loading" | "signin" | "profile" | "error">(
     "loading",
   );
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  const loadPosts = useCallback(async (cursor: string | null, append: boolean) => {
+    setLoadingPosts(true);
+    setFeedError("");
+    try {
+      const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : "";
+      const result = await requestJson<PostsPageResponse>(`/api/posts${query}`);
+      setPosts((currentPosts) =>
+        append ? [...currentPosts, ...result.posts] : result.posts,
+      );
+      setNextPostCursor(result.nextCursor);
+      setHasMorePosts(result.nextCursor !== null);
+    } catch (requestError) {
+      if (requestError instanceof ApiError && requestError.status === 401) {
+        setProfile(null);
+        setPosts([]);
+        setNextPostCursor(null);
+        setHasMorePosts(false);
+        setScreen("signin");
+        setError("Your session expired. Please sign in again.");
+      } else {
+        setFeedError(
+          requestError instanceof Error
+            ? requestError.message
+            : "Unable to load posts.",
+        );
+      }
+    } finally {
+      setLoadingPosts(false);
+    }
+  }, []);
 
   const loadProfile = useCallback(async () => {
     try {
@@ -668,10 +752,17 @@ export default function App() {
       setProfile(result.profile);
       setError("");
       setScreen("profile");
+      setPosts([]);
+      setNextPostCursor(null);
+      setHasMorePosts(false);
+      await loadPosts(null, false);
     } catch (requestError) {
       setProfile(null);
       if (requestError instanceof ApiError && requestError.status === 401) {
         setError("");
+        setPosts([]);
+        setNextPostCursor(null);
+        setHasMorePosts(false);
         setScreen("signin");
         return;
       }
@@ -683,7 +774,7 @@ export default function App() {
       );
       setScreen("error");
     }
-  }, []);
+  }, [loadPosts]);
 
   useEffect(() => {
     void loadProfile();
@@ -718,11 +809,16 @@ export default function App() {
       });
       setProfile(null);
       setPosts([]);
+      setNextPostCursor(null);
+      setHasMorePosts(false);
+      setFeedError("");
       setScreen("signin");
     } catch (requestError) {
       if (requestError instanceof ApiError && requestError.status === 401) {
         setProfile(null);
         setPosts([]);
+        setNextPostCursor(null);
+        setHasMorePosts(false);
         setScreen("signin");
         setError("Your session expired. Please sign in again.");
       } else {
@@ -770,6 +866,9 @@ export default function App() {
   return (
     <ProfileView
       error={error}
+      feedError={feedError}
+      hasMorePosts={hasMorePosts}
+      loadingPosts={loadingPosts}
       posts={posts}
       onSignOut={() => void handleSignOut()}
       onSave={async (update) => {
@@ -788,6 +887,14 @@ export default function App() {
       signingOut={busy}
       saving={busy}
       creatingPost={busy}
+      onLoadMorePosts={() => {
+        if (nextPostCursor) {
+          void loadPosts(nextPostCursor, true);
+        }
+      }}
+      onRetryPosts={() =>
+        void loadPosts(nextPostCursor, posts.length > 0 && nextPostCursor !== null)
+      }
       onCreatePost={async (subject, body, image) => {
         setBusy(true);
         try {

@@ -54,6 +54,46 @@ const createPostSchema = (hasImage: boolean) =>
       message: "Add text or an image to your post.",
     });
 
+const feedQuerySchema = z
+  .object({
+    limit: z.coerce.number().int().min(1).max(50).default(20),
+    cursor: z.string().uuid().optional(),
+  })
+  .strict();
+
+router.get("/", async (req, res) => {
+  const parsed = feedQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    return res.status(400).json({
+      error: "Feed limit must be between 1 and 50 and cursor must be a post ID.",
+      details: parsed.error.issues.map((issue) => ({
+        field: issue.path.join("."),
+        message: issue.message,
+      })),
+    });
+  }
+
+  const { limit, cursor } = parsed.data;
+  const rows = await prisma.post.findMany({
+    take: limit + 1,
+    ...(cursor && { cursor: { id: cursor }, skip: 1 }),
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    select: {
+      id: true,
+      subject: true,
+      body: true,
+      imageUrl: true,
+      createdAt: true,
+      author: { select: { username: true } },
+    },
+  });
+  const hasMore = rows.length > limit;
+  const posts = hasMore ? rows.slice(0, limit) : rows;
+  const nextCursor = hasMore ? posts[posts.length - 1]?.id ?? null : null;
+
+  return res.status(200).json({ posts, nextCursor });
+});
+
 router.post("/", parsePostImageUpload, async (req, res) => {
   const authorId = res.locals.auth?.userId;
   if (!authorId) {
@@ -100,6 +140,7 @@ router.post("/", parsePostImageUpload, async (req, res) => {
         body: true,
         imageUrl: true,
         createdAt: true,
+        author: { select: { username: true } },
       },
     });
 

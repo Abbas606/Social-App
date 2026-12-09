@@ -987,6 +987,36 @@ input:focus-visible {
   background: #f5f7f4;
 }
 
+.feed-status,
+.feed-error {
+  margin: 18px 0 0;
+  text-align: center;
+}
+
+.load-more-posts {
+  display: block;
+  min-height: 40px;
+  margin: 16px auto 0;
+  padding: 0 18px;
+  border: 1px solid #dce7dc;
+  border-radius: 9px;
+  color: #42604e;
+  background: #f7faf6;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.load-more-posts:hover:not(:disabled) {
+  background: #edf5ed;
+}
+
+.load-more-posts:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

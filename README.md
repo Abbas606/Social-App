@@ -82,6 +82,11 @@ served at `/uploads/post-images/...`. The database stores only the image URL
 reference. The author is always taken from the verified token, not request
 data. Successful creation returns `201` with the post.
 
+`GET /api/posts` returns the authenticated feed newest-first, with 20 posts per
+page by default. Pass `limit` (1–50) to change the page size and the returned
+`nextCursor` post ID as `cursor` to fetch the next page. The response contains
+`posts` and `nextCursor`; a `null` cursor means the feed has no more pages.
+
 All endpoints except `POST /api/auth/signup`, `POST /api/auth/signin`, and
 `GET`/`HEAD /health` require a valid token. The `authenticate` middleware from
 `src/middleware/authenticate.ts` accepts a Bearer token from the
