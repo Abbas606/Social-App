@@ -198,16 +198,26 @@ router.put("/:postId/like", async (req, res) => {
     return res.status(404).json({ error: "Post not found." });
   }
 
-  await prisma.postLike.upsert({
-    where: { userId_postId: { userId, postId } },
-    create: { userId, postId },
-    update: {},
+  await prisma.post.update({
+    where: { id: postId },
+    data: {
+      likes: {
+        upsert: {
+          where: { userId_postId: { userId, postId } },
+          create: { userId },
+          update: {},
+        },
+      },
+    },
   });
-  const likeCount = await prisma.postLike.count({ where: { postId } });
+  const postWithLikeCount = await prisma.post.findUnique({
+    where: { id: postId },
+    select: { _count: { select: { likes: true } } },
+  });
 
   return res.status(200).json({
     postId,
-    likeCount,
+    likeCount: postWithLikeCount?._count.likes ?? 0,
     likedByCurrentUser: true,
   });
 });
