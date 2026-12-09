@@ -87,7 +87,7 @@ router.post("/", parsePostImageUpload, async (req, res) => {
   }
 
   try {
-    const post = await prisma.post.create({
+    const post = await (prisma as typeof prisma & { post: { create: (args: any) => Promise<any> } }).post.create({
       data: {
         subject: parsed.data.subject,
         body: parsed.data.body || null,
