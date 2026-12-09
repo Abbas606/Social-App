@@ -26,6 +26,9 @@ interface Post {
   imageUrl: string | null;
   createdAt: string;
   author: { username: string };
+  likeCount: number;
+  commentCount: number;
+  likedByCurrentUser: boolean;
 }
 
 interface PostResponse {
@@ -662,6 +665,25 @@ function ProfileView({
                         src={post.imageUrl}
                       />
                     )}
+                    <div className="post-engagement" aria-label="Post engagement">
+                      <span>
+                        {post.likeCount}{" "}
+                        {post.likeCount === 1 ? "like" : "likes"}
+                      </span>
+                      <span>
+                        {post.commentCount}{" "}
+                        {post.commentCount === 1 ? "comment" : "comments"}
+                      </span>
+                      <span
+                        className={
+                          post.likedByCurrentUser ? "liked-by-current-user" : ""
+                        }
+                      >
+                        {post.likedByCurrentUser
+                          ? "You liked this"
+                          : "You haven't liked this"}
+                      </span>
+                    </div>
                   </div>
                 </article>
               ))}

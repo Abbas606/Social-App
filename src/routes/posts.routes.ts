@@ -90,7 +90,12 @@ router.get("/", async (req, res) => {
     },
   });
   const hasMore = rows.length > limit;
-  const posts = hasMore ? rows.slice(0, limit) : rows;
+  const posts = (hasMore ? rows.slice(0, limit) : rows).map((post) => ({
+    ...post,
+    likeCount: 0,
+    commentCount: 0,
+    likedByCurrentUser: false,
+  }));
   const nextCursor = hasMore ? posts[posts.length - 1]?.id ?? null : null;
 
   return res.status(200).json({ posts, nextCursor });
@@ -146,7 +151,14 @@ router.post("/", parsePostImageUpload, async (req, res) => {
       },
     });
 
-    return res.status(201).json({ post });
+    return res.status(201).json({
+      post: {
+        ...post,
+        likeCount: 0,
+        commentCount: 0,
+        likedByCurrentUser: false,
+      },
+    });
   } catch (error) {
     if (imagePath) {
       try {

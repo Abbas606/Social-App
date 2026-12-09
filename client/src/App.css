@@ -987,6 +987,22 @@ input:focus-visible {
   background: #f5f7f4;
 }
 
+.post-engagement {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #eef1ed;
+  color: #78857d;
+  font-size: 11px;
+}
+
+.liked-by-current-user {
+  color: #426d54;
+  font-weight: 600;
+}
+
 .feed-status,
 .feed-error {
   margin: 18px 0 0;
