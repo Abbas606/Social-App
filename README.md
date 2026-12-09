@@ -56,6 +56,10 @@ and served through the authenticated `/uploads/profile-images/...` path.
 Uploading another image replaces the profile's image and removes its previous
 local upload.
 
+Profile updates and image uploads may also target `/api/profile/:userId` and
+`/api/profile/:userId/image`. The authenticated user ID must match the target;
+attempts to edit another user's profile return `403`.
+
 All endpoints except `POST /api/auth/signup`, `POST /api/auth/signin`, and
 `GET`/`HEAD /health` require a valid token. The `authenticate` middleware from
 `src/middleware/authenticate.ts` accepts a Bearer token from the

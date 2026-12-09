@@ -96,6 +96,21 @@ const updateProfileSchema = z
     message: "Provide at least one profile field to update.",
   });
 
+const requireOwnProfile: RequestHandler = (req, res, next) => {
+  const authenticatedUserId = res.locals.auth?.userId;
+  if (!authenticatedUserId) {
+    res.status(401).json({ error: "Unauthorized." });
+    return;
+  }
+
+  if (req.params.userId !== authenticatedUserId) {
+    res.status(403).json({ error: "You can only edit your own profile." });
+    return;
+  }
+
+  next();
+};
+
 router.get("/me", async (_req, res) => {
   const userId = res.locals.auth?.userId;
   if (!userId) {
@@ -126,7 +141,7 @@ router.get("/me", async (_req, res) => {
   });
 });
 
-router.patch("/me", async (req, res) => {
+const updateProfile: RequestHandler = async (req, res) => {
   const parsed = updateProfileSchema.safeParse(req.body);
 
   if (!parsed.success) {
@@ -186,9 +201,12 @@ router.patch("/me", async (req, res) => {
 
     throw error;
   }
-});
+};
 
-router.post("/me/image", parseProfileImageUpload, async (req, res) => {
+router.patch("/me", updateProfile);
+router.patch("/:userId", requireOwnProfile, updateProfile);
+
+const uploadProfileImage: RequestHandler = async (req, res) => {
   const userId = res.locals.auth?.userId;
   if (!userId) {
     return res.status(401).json({ error: "Unauthorized." });
@@ -278,6 +296,14 @@ router.post("/me/image", parseProfileImageUpload, async (req, res) => {
       profileImageUrl: user.profileImageUrl,
     },
   });
-});
+};
+
+router.post("/me/image", parseProfileImageUpload, uploadProfileImage);
+router.post(
+  "/:userId/image",
+  requireOwnProfile,
+  parseProfileImageUpload,
+  uploadProfileImage,
+);
 
 export default router;
