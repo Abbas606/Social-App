@@ -91,18 +91,16 @@ router.get("/", async (req, res) => {
       createdAt: true,
       author: { select: { username: true } },
       _count: { select: { likes: true } },
-      likes: {
-        where: { userId },
-        select: { userId: true },
-      },
+      likes: { where: { userId }, select: { id: true }, take: 1 },
     },
   });
   const hasMore = rows.length > limit;
-  const posts = (hasMore ? rows.slice(0, limit) : rows).map((post) => ({
+  const visibleRows = hasMore ? rows.slice(0, limit) : rows;
+  const posts = visibleRows.map(({ _count, likes, ...post }) => ({
     ...post,
-    likeCount: post._count.likes,
+    likeCount: _count.likes,
     commentCount: 0,
-    likedByCurrentUser: post.likes.length > 0,
+    likedByCurrentUser: Boolean((likes as { id: string }[])[0]),
   }));
   const nextCursor = hasMore ? posts[posts.length - 1]?.id ?? null : null;
 
@@ -200,12 +198,12 @@ router.put("/:postId/like", async (req, res) => {
     return res.status(404).json({ error: "Post not found." });
   }
 
-  await prisma.postLike.upsert({
+  await prisma.like.upsert({
     where: { userId_postId: { userId, postId } },
     create: { userId, postId },
     update: {},
   });
-  const likeCount = await prisma.postLike.count({ where: { postId } });
+  const likeCount = await prisma.like.count({ where: { postId } });
 
   return res.status(200).json({
     postId,
@@ -234,8 +232,8 @@ router.delete("/:postId/like", async (req, res) => {
     return res.status(404).json({ error: "Post not found." });
   }
 
-  await prisma.postLike.deleteMany({ where: { userId, postId } });
-  const likeCount = await prisma.postLike.count({ where: { postId } });
+  await prisma.like.deleteMany({ where: { userId, postId } });
+  const likeCount = await prisma.like.count({ where: { postId } });
 
   return res.status(200).json({
     postId,
