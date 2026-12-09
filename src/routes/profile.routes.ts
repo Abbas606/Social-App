@@ -4,9 +4,13 @@ import path from "node:path";
 import { Prisma } from "@prisma/client";
 import multer from "multer";
 import { RequestHandler, Router } from "express";
-import sharp from "sharp";
 import { z } from "zod";
 import { prisma } from "../lib/prisma";
+import {
+  allowedImageTypes,
+  maxImageSize,
+  normalizeUploadedImage,
+} from "../lib/image-processing";
 import {
   getStoredProfileImagePath,
   profileImageDirectory,
@@ -14,15 +18,9 @@ import {
 } from "../lib/profile-image-storage";
 
 const router = Router();
-const maxProfileImageSize = 5 * 1024 * 1024;
-const allowedImageTypes = new Map([
-  ["image/jpeg", "jpeg"],
-  ["image/png", "png"],
-  ["image/webp", "webp"],
-]);
 const profileImageUpload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: maxProfileImageSize, files: 1 },
+  limits: { fileSize: maxImageSize, files: 1 },
   fileFilter: (_req, file, callback) => {
     callback(null, allowedImageTypes.has(file.mimetype));
   },
@@ -193,33 +191,8 @@ const uploadProfileImage: RequestHandler = async (req, res) => {
     return res.status(400).json({ error: "Choose a JPEG, PNG, or WebP image." });
   }
 
-  const expectedFormat = allowedImageTypes.get(req.file.mimetype);
-  if (!expectedFormat) {
-    return res.status(400).json({ error: "The uploaded file is not a valid supported image." });
-  }
-
-  let processedImage: Buffer;
-  try {
-    const image = sharp(req.file.buffer, {
-      failOn: "warning",
-      limitInputPixels: 20_000_000,
-    });
-    const metadata = await image.metadata();
-    if (metadata.format !== expectedFormat) {
-      return res.status(400).json({ error: "The uploaded file is not a valid supported image." });
-    }
-
-    processedImage = await image
-      .rotate()
-      .resize({
-        width: 1024,
-        height: 1024,
-        fit: "inside",
-        withoutEnlargement: true,
-      })
-      .webp({ quality: 85 })
-      .toBuffer();
-  } catch {
+  const processedImage = await normalizeUploadedImage(req.file);
+  if (!processedImage) {
     return res.status(400).json({ error: "The uploaded file is not a valid supported image." });
   }
 

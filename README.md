@@ -72,12 +72,15 @@ Profile updates and image uploads may also target `/api/profile/:userId` and
 `/api/profile/:userId/image`. The authenticated user ID must match the target;
 attempts to edit another user's profile return `403`.
 
-`POST /api/posts` lets an authenticated user publish a text post with required
-`subject` and `body` fields. The subject is trimmed and limited to 150
-characters; the body is trimmed and must contain 1–2000 characters. The author
-is always taken from the verified token, not request data. Successful creation
-returns `201` with the post. Image attachments are not part of this initial
-post-creation feature.
+`POST /api/posts` lets an authenticated user publish a post with a required
+`subject` (trimmed, at most 150 characters) and optional `body` text (trimmed,
+at most 2000 characters) and one optional `image`. Send image posts as
+`multipart/form-data`. At least text or an image must be provided. Images must
+be JPEG, PNG, or WebP up to 5 MB; they are validated and normalized on the
+server, stored under a generated filename in `UPLOAD_DIR/post-images`, and
+served at `/uploads/post-images/...`. The database stores only the image URL
+reference. The author is always taken from the verified token, not request
+data. Successful creation returns `201` with the post.
 
 All endpoints except `POST /api/auth/signup`, `POST /api/auth/signin`, and
 `GET`/`HEAD /health` require a valid token. The `authenticate` middleware from

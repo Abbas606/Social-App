@@ -2,6 +2,7 @@ import express, { NextFunction, Request, Response } from "express";
 import cookieParser from "cookie-parser";
 import { authenticate } from "./middleware/authenticate";
 import { profileImageDirectory, profileImageUrlPrefix } from "./lib/profile-image-storage";
+import { postImageDirectory, postImageUrlPrefix } from "./lib/post-image-storage";
 import authRoutes from "./routes/auth.routes";
 import postsRoutes from "./routes/posts.routes";
 import profileRoutes from "./routes/profile.routes";
@@ -34,6 +35,15 @@ app.use("/api/posts", postsRoutes);
 app.use(
   profileImageUrlPrefix,
   express.static(profileImageDirectory, {
+    setHeaders: (res) => {
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("Cache-Control", "private, max-age=3600");
+    },
+  }),
+);
+app.use(
+  postImageUrlPrefix,
+  express.static(postImageDirectory, {
     setHeaders: (res) => {
       res.setHeader("X-Content-Type-Options", "nosniff");
       res.setHeader("Cache-Control", "private, max-age=3600");

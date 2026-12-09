@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import "./App.css";
 
@@ -22,7 +22,8 @@ interface ProfileUpdate {
 interface Post {
   id: string;
   subject: string;
-  body: string;
+  body: string | null;
+  imageUrl: string | null;
   createdAt: string;
 }
 
@@ -81,7 +82,11 @@ async function requestJson<T>(
 }
 
 function isHttpImageUrl(value: string): boolean {
-  if (/^\/uploads\/profile-images\/[a-f0-9-]{36}\.(jpg|png|webp)$/.test(value)) {
+  if (
+    /^\/uploads\/(?:profile-images\/[a-f0-9-]{36}\.(jpg|png|webp)|post-images\/[a-f0-9-]{36}\.webp)$/.test(
+      value,
+    )
+  ) {
     return true;
   }
 
@@ -202,7 +207,11 @@ interface ProfileViewProps {
   onSignOut: () => void;
   onSave: (update: ProfileUpdate) => Promise<void>;
   onUploadImage: (image: File) => Promise<void>;
-  onCreatePost: (subject: string, body: string) => Promise<void>;
+  onCreatePost: (
+    subject: string,
+    body: string,
+    image: File | null,
+  ) => Promise<void>;
 }
 
 function ProfileView({
@@ -226,7 +235,9 @@ function ProfileView({
   const [imageFailed, setImageFailed] = useState(false);
   const [postSubject, setPostSubject] = useState("");
   const [postBody, setPostBody] = useState("");
+  const [postImage, setPostImage] = useState<File | null>(null);
   const [postError, setPostError] = useState("");
+  const postImageInput = useRef<HTMLInputElement>(null);
   const showImage =
     profile.profileImageUrl !== null &&
     isHttpImageUrl(profile.profileImageUrl) &&
@@ -272,9 +283,13 @@ function ProfileView({
     event.preventDefault();
     setPostError("");
     try {
-      await onCreatePost(postSubject, postBody);
+      await onCreatePost(postSubject, postBody, postImage);
       setPostSubject("");
       setPostBody("");
+      setPostImage(null);
+      if (postImageInput.current) {
+        postImageInput.current.value = "";
+      }
     } catch (requestError) {
       setPostError(
         requestError instanceof Error
@@ -518,6 +533,7 @@ function ProfileView({
               Post subject
             </label>
             <input
+              className="post-subject-input"
               id="post-subject"
               maxLength={150}
               onChange={(event) => setPostSubject(event.target.value)}
@@ -532,11 +548,42 @@ function ProfileView({
               id="post-body"
               maxLength={2000}
               onChange={(event) => setPostBody(event.target.value)}
-              placeholder="What's on your mind?"
-              required
+              placeholder="Add some text (optional)"
               rows={4}
               value={postBody}
             />
+            <div className="post-image-control">
+              <label className="post-image-picker" htmlFor="post-image">
+                Add an image
+              </label>
+              <input
+                accept="image/jpeg,image/png,image/webp"
+                className="visually-hidden"
+                id="post-image"
+                onChange={(event) =>
+                  setPostImage(event.target.files?.[0] ?? null)
+                }
+                ref={postImageInput}
+                type="file"
+              />
+              {postImage && (
+                <>
+                  <span className="post-image-filename">{postImage.name}</span>
+                  <button
+                    className="remove-post-image"
+                    onClick={() => {
+                      setPostImage(null);
+                      if (postImageInput.current) {
+                        postImageInput.current.value = "";
+                      }
+                    }}
+                    type="button"
+                  >
+                    Remove
+                  </button>
+                </>
+              )}
+            </div>
             <div className="post-composer-footer">
               {postError ? (
                 <p className="form-error post-error" role="alert">
@@ -544,7 +591,7 @@ function ProfileView({
                 </p>
               ) : (
                 <span className="post-character-count">
-                  Subject {postSubject.length}/150 · Body {postBody.length}/2000
+                  Subject {postSubject.length}/150 · Text {postBody.length}/2000
                 </span>
               )}
               <button
@@ -552,7 +599,7 @@ function ProfileView({
                 disabled={
                   creatingPost ||
                   postSubject.trim().length === 0 ||
-                  postBody.trim().length === 0
+                  (postBody.trim().length === 0 && !postImage)
                 }
                 type="submit"
               >
@@ -577,7 +624,15 @@ function ProfileView({
                       </time>
                     </div>
                     <h4>{post.subject}</h4>
-                    <p>{post.body}</p>
+                    {post.body && <p>{post.body}</p>}
+                    {post.imageUrl && isHttpImageUrl(post.imageUrl) && (
+                      <img
+                        alt="Image attached to post"
+                        className="recent-post-image"
+                        loading="lazy"
+                        src={post.imageUrl}
+                      />
+                    )}
                   </div>
                 </article>
               ))}
@@ -733,12 +788,21 @@ export default function App() {
       signingOut={busy}
       saving={busy}
       creatingPost={busy}
-      onCreatePost={async (subject, body) => {
+      onCreatePost={async (subject, body, image) => {
         setBusy(true);
         try {
+          const form = new FormData();
+          form.append("subject", subject);
+          if (body.trim().length > 0) {
+            form.append("body", body);
+          }
+          if (image) {
+            form.append("image", image);
+          }
+
           const result = await requestJson<PostResponse>("/api/posts", {
             method: "POST",
-            body: JSON.stringify({ subject, body }),
+            body: form,
           });
           setPosts((currentPosts) => [result.post, ...currentPosts]);
         } finally {

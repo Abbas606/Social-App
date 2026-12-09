@@ -792,7 +792,7 @@ input:focus-visible {
   padding: 18px;
 }
 
-.post-composer input,
+.post-composer .post-subject-input,
 .post-composer textarea {
   display: block;
   width: 100%;
@@ -805,7 +805,7 @@ input:focus-visible {
   font-size: 13px;
 }
 
-.post-composer input {
+.post-composer .post-subject-input {
   min-height: 46px;
   margin-bottom: 12px;
   font-weight: 600;
@@ -817,16 +817,59 @@ input:focus-visible {
   resize: vertical;
 }
 
-.post-composer input::placeholder,
+.post-composer .post-subject-input::placeholder,
 .post-composer textarea::placeholder {
   color: #9aa59e;
 }
 
-.post-composer input:focus,
+.post-composer .post-subject-input:focus,
 .post-composer textarea:focus {
   border-color: #6b9b83;
   outline: none;
   box-shadow: 0 0 0 3px rgb(107 155 131 / 13%);
+}
+
+.post-image-control {
+  display: flex;
+  min-height: 36px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 12px;
+}
+
+.post-image-picker,
+.remove-post-image {
+  border: 1px solid #dce7dc;
+  border-radius: 8px;
+  color: #42604e;
+  background: #f7faf6;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.post-image-picker {
+  padding: 8px 11px;
+  cursor: pointer;
+}
+
+.post-image-picker:hover {
+  background: #edf5ed;
+}
+
+.post-image-filename {
+  max-width: 220px;
+  overflow: hidden;
+  color: #718078;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.remove-post-image {
+  padding: 6px 9px;
+  cursor: pointer;
 }
 
 .post-composer-footer {
@@ -932,6 +975,16 @@ input:focus-visible {
 
 .recent-post-body h4 + p {
   margin-top: 5px;
+}
+
+.recent-post-image {
+  display: block;
+  width: 100%;
+  max-height: 440px;
+  margin-top: 10px;
+  border-radius: 10px;
+  object-fit: contain;
+  background: #f5f7f4;
 }
 
 .visually-hidden {
