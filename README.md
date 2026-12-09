@@ -63,6 +63,11 @@ Uploading another image replaces the profile's image and removes its previous
 local upload. Unsupported or invalid images return `400`; files larger than
 5 MB return `413`.
 
+The profile API returns this relative image path for the frontend to use
+directly as an `<img>` source. Vite proxies `/uploads` to the API during
+development; in deployment, route `/uploads` through the same authenticated
+origin as the frontend so the browser can send its sign-in cookie.
+
 Profile updates and image uploads may also target `/api/profile/:userId` and
 `/api/profile/:userId/image`. The authenticated user ID must match the target;
 attempts to edit another user's profile return `403`.
