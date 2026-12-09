@@ -21,7 +21,8 @@ interface ProfileUpdate {
 
 interface Post {
   id: string;
-  content: string;
+  subject: string;
+  body: string;
   createdAt: string;
 }
 
@@ -201,7 +202,7 @@ interface ProfileViewProps {
   onSignOut: () => void;
   onSave: (update: ProfileUpdate) => Promise<void>;
   onUploadImage: (image: File) => Promise<void>;
-  onCreatePost: (content: string) => Promise<void>;
+  onCreatePost: (subject: string, body: string) => Promise<void>;
 }
 
 function ProfileView({
@@ -223,7 +224,8 @@ function ProfileView({
   const [removeImage, setRemoveImage] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [imageFailed, setImageFailed] = useState(false);
-  const [postContent, setPostContent] = useState("");
+  const [postSubject, setPostSubject] = useState("");
+  const [postBody, setPostBody] = useState("");
   const [postError, setPostError] = useState("");
   const showImage =
     profile.profileImageUrl !== null &&
@@ -270,8 +272,9 @@ function ProfileView({
     event.preventDefault();
     setPostError("");
     try {
-      await onCreatePost(postContent);
-      setPostContent("");
+      await onCreatePost(postSubject, postBody);
+      setPostSubject("");
+      setPostBody("");
     } catch (requestError) {
       setPostError(
         requestError instanceof Error
@@ -511,17 +514,28 @@ function ProfileView({
             <h2 id="create-post-heading">Create a post</h2>
           </div>
           <form className="post-composer" onSubmit={handleCreatePost}>
-            <label className="visually-hidden" htmlFor="post-content">
-              What's on your mind?
+            <label className="visually-hidden" htmlFor="post-subject">
+              Post subject
+            </label>
+            <input
+              id="post-subject"
+              maxLength={150}
+              onChange={(event) => setPostSubject(event.target.value)}
+              placeholder="Give your post a subject"
+              required
+              value={postSubject}
+            />
+            <label className="visually-hidden" htmlFor="post-body">
+              Post body
             </label>
             <textarea
-              id="post-content"
+              id="post-body"
               maxLength={2000}
-              onChange={(event) => setPostContent(event.target.value)}
+              onChange={(event) => setPostBody(event.target.value)}
               placeholder="What's on your mind?"
               required
               rows={4}
-              value={postContent}
+              value={postBody}
             />
             <div className="post-composer-footer">
               {postError ? (
@@ -530,12 +544,16 @@ function ProfileView({
                 </p>
               ) : (
                 <span className="post-character-count">
-                  {postContent.length}/2000
+                  Subject {postSubject.length}/150 · Body {postBody.length}/2000
                 </span>
               )}
               <button
                 className="primary-button publish-post-button"
-                disabled={creatingPost || postContent.trim().length === 0}
+                disabled={
+                  creatingPost ||
+                  postSubject.trim().length === 0 ||
+                  postBody.trim().length === 0
+                }
                 type="submit"
               >
                 {creatingPost ? "Publishing..." : "Publish post"}
@@ -558,7 +576,8 @@ function ProfileView({
                         {new Date(post.createdAt).toLocaleString()}
                       </time>
                     </div>
-                    <p>{post.content}</p>
+                    <h4>{post.subject}</h4>
+                    <p>{post.body}</p>
                   </div>
                 </article>
               ))}
@@ -714,12 +733,12 @@ export default function App() {
       signingOut={busy}
       saving={busy}
       creatingPost={busy}
-      onCreatePost={async (content) => {
+      onCreatePost={async (subject, body) => {
         setBusy(true);
         try {
           const result = await requestJson<PostResponse>("/api/posts", {
             method: "POST",
-            body: JSON.stringify({ content }),
+            body: JSON.stringify({ subject, body }),
           });
           setPosts((currentPosts) => [result.post, ...currentPosts]);
         } finally {

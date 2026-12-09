@@ -6,7 +6,8 @@ const router = Router();
 
 const createPostSchema = z
   .object({
-    content: z.string().trim().min(1).max(2000),
+    subject: z.string().trim().min(1).max(150),
+    body: z.string().trim().min(1).max(2000),
   })
   .strict();
 
@@ -15,7 +16,7 @@ router.post("/", async (req, res) => {
 
   if (!parsed.success) {
     return res.status(400).json({
-      error: "Post content must be between 1 and 2000 characters.",
+      error: "Post subject is required (maximum 150 characters) and body must be between 1 and 2000 characters.",
       details: parsed.error.issues.map((issue) => ({
         field: issue.path.join("."),
         message: issue.message,
@@ -30,12 +31,14 @@ router.post("/", async (req, res) => {
 
   const post = await prisma.post.create({
     data: {
-      content: parsed.data.content,
+      subject: parsed.data.subject,
+      body: parsed.data.body,
       authorId,
     },
     select: {
       id: true,
-      content: true,
+      subject: true,
+      body: true,
       createdAt: true,
     },
   });

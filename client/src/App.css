@@ -792,10 +792,10 @@ input:focus-visible {
   padding: 18px;
 }
 
+.post-composer input,
 .post-composer textarea {
   display: block;
   width: 100%;
-  min-height: 104px;
   padding: 12px 13px;
   border: 1px solid #e5ebe4;
   border-radius: 10px;
@@ -803,14 +803,26 @@ input:focus-visible {
   background: #fcfdfb;
   font: inherit;
   font-size: 13px;
+}
+
+.post-composer input {
+  min-height: 46px;
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+
+.post-composer textarea {
+  min-height: 104px;
   line-height: 1.6;
   resize: vertical;
 }
 
+.post-composer input::placeholder,
 .post-composer textarea::placeholder {
   color: #9aa59e;
 }
 
+.post-composer input:focus,
 .post-composer textarea:focus {
   border-color: #6b9b83;
   outline: none;
@@ -909,6 +921,17 @@ input:focus-visible {
   font-size: 13px;
   line-height: 1.65;
   white-space: pre-wrap;
+}
+
+.recent-post-body h4 {
+  margin: 8px 0 0;
+  color: #293d33;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.recent-post-body h4 + p {
+  margin-top: 5px;
 }
 
 .visually-hidden {
