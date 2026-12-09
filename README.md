@@ -74,7 +74,7 @@ attempts to edit another user's profile return `403`.
 
 `POST /api/posts` lets an authenticated user publish a post with a required
 `subject` (trimmed, at most 150 characters) and optional `body` text (trimmed,
-at most 2000 characters) and one optional `image`. Send image posts as
+at most 5000 characters) and one optional `image`. Send image posts as
 `multipart/form-data`. At least text or an image must be provided. Images must
 be JPEG, PNG, or WebP up to 5 MB; they are validated and normalized on the
 server, stored under a generated filename in `UPLOAD_DIR/post-images`, and

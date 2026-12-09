@@ -546,7 +546,7 @@ function ProfileView({
             </label>
             <textarea
               id="post-body"
-              maxLength={2000}
+              maxLength={5000}
               onChange={(event) => setPostBody(event.target.value)}
               placeholder="Add some text (optional)"
               rows={4}
@@ -591,7 +591,7 @@ function ProfileView({
                 </p>
               ) : (
                 <span className="post-character-count">
-                  Subject {postSubject.length}/150 · Text {postBody.length}/2000
+                  Subject {postSubject.length}/150 · Text {postBody.length}/5000
                 </span>
               )}
               <button

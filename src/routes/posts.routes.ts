@@ -46,7 +46,7 @@ const createPostSchema = (hasImage: boolean) =>
   z
     .object({
       subject: z.string().trim().min(1).max(150),
-      body: z.string().trim().max(2000).optional(),
+      body: z.string().trim().max(5000).optional(),
     })
     .strict()
     .refine((post) => Boolean(post.body) || hasImage, {
