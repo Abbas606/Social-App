@@ -62,6 +62,11 @@ const feedQuerySchema = z
   .strict();
 
 router.get("/", async (req, res) => {
+  const userId = res.locals.auth?.userId;
+  if (!userId) {
+    return res.status(401).json({ error: "Unauthorized." });
+  }
+
   const parsed = feedQuerySchema.safeParse(req.query);
   if (!parsed.success) {
     return res.status(400).json({
@@ -74,9 +79,7 @@ router.get("/", async (req, res) => {
   }
 
   const { limit, cursor } = parsed.data;
-  const rows = await (prisma as typeof prisma & {
-    post: { findMany: (args: any) => Promise<any[]> };
-  }).post.findMany({
+  const rows = await prisma.post.findMany({
     take: limit + 1,
     ...(cursor && { cursor: { id: cursor }, skip: 1 }),
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -87,14 +90,19 @@ router.get("/", async (req, res) => {
       imageUrl: true,
       createdAt: true,
       author: { select: { username: true } },
+      _count: { select: { likes: true } },
+      likes: {
+        where: { userId },
+        select: { userId: true },
+      },
     },
   });
   const hasMore = rows.length > limit;
   const posts = (hasMore ? rows.slice(0, limit) : rows).map((post) => ({
     ...post,
-    likeCount: 0,
+    likeCount: post._count.likes,
     commentCount: 0,
-    likedByCurrentUser: false,
+    likedByCurrentUser: post.likes.length > 0,
   }));
   const nextCursor = hasMore ? posts[posts.length - 1]?.id ?? null : null;
 
@@ -134,7 +142,7 @@ router.post("/", parsePostImageUpload, async (req, res) => {
   }
 
   try {
-    const post = await (prisma as typeof prisma & { post: { create: (args: any) => Promise<any> } }).post.create({
+    const post = await prisma.post.create({
       data: {
         subject: parsed.data.subject,
         body: parsed.data.body || null,
@@ -170,6 +178,70 @@ router.post("/", parsePostImageUpload, async (req, res) => {
 
     throw error;
   }
+});
+
+router.put("/:postId/like", async (req, res) => {
+  const userId = res.locals.auth?.userId;
+  if (!userId) {
+    return res.status(401).json({ error: "Unauthorized." });
+  }
+
+  const parsedPostId = z.string().uuid().safeParse(req.params.postId);
+  if (!parsedPostId.success) {
+    return res.status(400).json({ error: "Invalid post ID." });
+  }
+  const postId = parsedPostId.data;
+
+  const post = await prisma.post.findUnique({
+    where: { id: postId },
+    select: { id: true },
+  });
+  if (!post) {
+    return res.status(404).json({ error: "Post not found." });
+  }
+
+  await prisma.postLike.upsert({
+    where: { userId_postId: { userId, postId } },
+    create: { userId, postId },
+    update: {},
+  });
+  const likeCount = await prisma.postLike.count({ where: { postId } });
+
+  return res.status(200).json({
+    postId,
+    likeCount,
+    likedByCurrentUser: true,
+  });
+});
+
+router.delete("/:postId/like", async (req, res) => {
+  const userId = res.locals.auth?.userId;
+  if (!userId) {
+    return res.status(401).json({ error: "Unauthorized." });
+  }
+
+  const parsedPostId = z.string().uuid().safeParse(req.params.postId);
+  if (!parsedPostId.success) {
+    return res.status(400).json({ error: "Invalid post ID." });
+  }
+  const postId = parsedPostId.data;
+
+  const post = await prisma.post.findUnique({
+    where: { id: postId },
+    select: { id: true },
+  });
+  if (!post) {
+    return res.status(404).json({ error: "Post not found." });
+  }
+
+  await prisma.postLike.deleteMany({ where: { userId, postId } });
+  const likeCount = await prisma.postLike.count({ where: { postId } });
+
+  return res.status(200).json({
+    postId,
+    likeCount,
+    likedByCurrentUser: false,
+  });
 });
 
 export default router;

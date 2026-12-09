@@ -87,8 +87,12 @@ page by default. Pass `limit` (1–50) to change the page size and the returned
 `nextCursor` post ID as `cursor` to fetch the next page. The response contains
 `posts` and `nextCursor`; a `null` cursor means the feed has no more pages.
 Each post includes like and comment counts and whether the current user liked
-it; these currently report zero and not-liked because interaction features
-have not yet been added.
+it. The comment count remains zero until comments are implemented.
+
+Authenticated users can add or remove their like with `PUT
+/api/posts/:postId/like` and `DELETE /api/posts/:postId/like`. Both operations
+are idempotent and return the updated like count and current user's liked
+state.
 
 All endpoints except `POST /api/auth/signup`, `POST /api/auth/signin`, and
 `GET`/`HEAD /health` require a valid token. The `authenticate` middleware from

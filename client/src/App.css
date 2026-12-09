@@ -1003,6 +1003,31 @@ input:focus-visible {
   font-weight: 600;
 }
 
+.post-like-button {
+  padding: 0;
+  border: 0;
+  color: #426d54;
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.post-like-button:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.post-like-button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.post-like-error {
+  margin: 8px 0 0;
+  font-size: 11px;
+}
+
 .feed-status,
 .feed-error {
   margin: 18px 0 0;

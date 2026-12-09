@@ -35,6 +35,12 @@ interface PostResponse {
   post: Post;
 }
 
+interface PostLikeResponse {
+  postId: string;
+  likeCount: number;
+  likedByCurrentUser: boolean;
+}
+
 interface PostsPageResponse {
   posts: Post[];
   nextCursor: string | null;
@@ -226,6 +232,9 @@ interface ProfileViewProps {
   ) => Promise<void>;
   onLoadMorePosts: () => void;
   onRetryPosts: () => void;
+  pendingLikePostIds: string[];
+  likeErrors: Record<string, string>;
+  onSetPostLiked: (postId: string, liked: boolean) => Promise<void>;
 }
 
 function ProfileView({
@@ -244,6 +253,9 @@ function ProfileView({
   onCreatePost,
   onLoadMorePosts,
   onRetryPosts,
+  pendingLikePostIds,
+  likeErrors,
+  onSetPostLiked,
 }: ProfileViewProps) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(profile.name);
@@ -683,7 +695,32 @@ function ProfileView({
                           ? "You liked this"
                           : "You haven't liked this"}
                       </span>
+                      <button
+                        aria-pressed={post.likedByCurrentUser}
+                        className={`post-like-button${
+                          post.likedByCurrentUser ? " is-liked" : ""
+                        }`}
+                        disabled={pendingLikePostIds.includes(post.id)}
+                        onClick={() =>
+                          void onSetPostLiked(
+                            post.id,
+                            !post.likedByCurrentUser,
+                          )
+                        }
+                        type="button"
+                      >
+                        {pendingLikePostIds.includes(post.id)
+                          ? "Updating..."
+                          : post.likedByCurrentUser
+                            ? "Unlike"
+                            : "Like"}
+                      </button>
                     </div>
+                    {likeErrors[post.id] && (
+                      <p className="form-error post-like-error" role="alert">
+                        {likeErrors[post.id]}
+                      </p>
+                    )}
                   </div>
                 </article>
               ))}
@@ -731,6 +768,8 @@ export default function App() {
   const [hasMorePosts, setHasMorePosts] = useState(false);
   const [loadingPosts, setLoadingPosts] = useState(false);
   const [feedError, setFeedError] = useState("");
+  const [pendingLikePostIds, setPendingLikePostIds] = useState<string[]>([]);
+  const [likeErrors, setLikeErrors] = useState<Record<string, string>>({});
   const [screen, setScreen] = useState<"loading" | "signin" | "profile" | "error">(
     "loading",
   );
@@ -744,7 +783,9 @@ export default function App() {
       const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : "";
       const result = await requestJson<PostsPageResponse>(`/api/posts${query}`);
       setPosts((currentPosts) =>
-        append ? [...currentPosts, ...result.posts] : result.posts,
+        append
+          ? [...currentPosts, ...result.posts]
+          : result.posts,
       );
       setNextPostCursor(result.nextCursor);
       setHasMorePosts(result.nextCursor !== null);
@@ -890,7 +931,47 @@ export default function App() {
       error={error}
       feedError={feedError}
       hasMorePosts={hasMorePosts}
+      likeErrors={likeErrors}
       loadingPosts={loadingPosts}
+      onSetPostLiked={async (postId, liked) => {
+        setPendingLikePostIds((current) => [...current, postId]);
+        setLikeErrors((current) => {
+          const next = { ...current };
+          delete next[postId];
+          return next;
+        });
+
+        try {
+          const result = await requestJson<PostLikeResponse>(
+            `/api/posts/${encodeURIComponent(postId)}/like`,
+            { method: liked ? "PUT" : "DELETE" },
+          );
+          setPosts((currentPosts) =>
+            currentPosts.map((post) =>
+              post.id === postId
+                ? {
+                    ...post,
+                    likeCount: result.likeCount,
+                    likedByCurrentUser: result.likedByCurrentUser,
+                  }
+                : post,
+            ),
+          );
+        } catch (requestError) {
+          setLikeErrors((current) => ({
+            ...current,
+            [postId]:
+              requestError instanceof Error
+                ? requestError.message
+                : "Unable to update your like.",
+          }));
+        } finally {
+          setPendingLikePostIds((current) =>
+            current.filter((pendingId) => pendingId !== postId),
+          );
+        }
+      }}
+      pendingLikePostIds={pendingLikePostIds}
       posts={posts}
       onSignOut={() => void handleSignOut()}
       onSave={async (update) => {
