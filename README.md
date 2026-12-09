@@ -43,8 +43,9 @@ the sign-in screen.
 
 `GET /api/profile/me` returns the signed-in user's `name`, `email`, `bio`, and
 `profileImageUrl`. The profile name is the signup username. Authenticated
-`PATCH /api/profile/me` accepts `name`, `bio`, and `profileImageUrl`; name
-follows the same username rules, bio is limited to 500 characters, and image
+`PATCH /api/profile/me` accepts `name`, `bio`, and `profileImageUrl`; name is
+required for every profile and must be 3–100 letters, numbers, or underscores.
+Bio is limited to 300 characters, and image
 URLs must use HTTP or HTTPS. Send `null` to clear the bio or image URL. Email
 is read-only and is rejected if included in the update request. Duplicate
 names return `409`; invalid profile data returns `400`.

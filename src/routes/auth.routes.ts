@@ -23,7 +23,7 @@ const signUpSchema = z.object({
     .trim()
     .toLowerCase()
     .min(3)
-    .max(30)
+    .max(100)
     .regex(/^[a-z0-9_]+$/, "Use only letters, numbers, and underscores."),
   email: emailSchema,
   password: passwordSchema,

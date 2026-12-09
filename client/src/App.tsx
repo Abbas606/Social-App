@@ -312,7 +312,7 @@ function ProfileView({
                   <input
                     autoComplete="nickname"
                     id="profile-name"
-                    maxLength={30}
+                    maxLength={100}
                     minLength={3}
                     onChange={(event) => setName(event.target.value)}
                     pattern="[A-Za-z0-9_]+"
@@ -338,13 +338,13 @@ function ProfileView({
                   <span>Bio</span>
                   <textarea
                     id="profile-bio"
-                    maxLength={500}
+                    maxLength={300}
                     onChange={(event) => setBio(event.target.value)}
                     placeholder="A little about you..."
                     rows={4}
                     value={bio}
                   />
-                  <small>{bio.length}/500 characters</small>
+                  <small>{bio.length}/300 characters</small>
                 </label>
 
                 <label

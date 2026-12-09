@@ -23,10 +23,10 @@ const updateProfileSchema = z
       .trim()
       .toLowerCase()
       .min(3)
-      .max(30)
+      .max(100)
       .regex(/^[a-z0-9_]+$/, "Use only letters, numbers, and underscores.")
       .optional(),
-    bio: z.string().trim().max(500).nullable().optional(),
+    bio: z.string().trim().max(300).nullable().optional(),
     profileImageUrl: profileImageUrlSchema.optional(),
   })
   .strict()
