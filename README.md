@@ -72,6 +72,12 @@ Profile updates and image uploads may also target `/api/profile/:userId` and
 `/api/profile/:userId/image`. The authenticated user ID must match the target;
 attempts to edit another user's profile return `403`.
 
+`POST /api/posts` lets an authenticated user publish a text post with a
+`content` field. Content is trimmed and must contain 1–2000 characters. The
+author is always taken from the verified token, not request data. Successful
+creation returns `201` with the post. Image attachments are not part of this
+initial post-creation feature.
+
 All endpoints except `POST /api/auth/signup`, `POST /api/auth/signin`, and
 `GET`/`HEAD /health` require a valid token. The `authenticate` middleware from
 `src/middleware/authenticate.ts` accepts a Bearer token from the

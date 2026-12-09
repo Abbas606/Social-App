@@ -19,6 +19,16 @@ interface ProfileUpdate {
   profileImageUrl?: null;
 }
 
+interface Post {
+  id: string;
+  content: string;
+  createdAt: string;
+}
+
+interface PostResponse {
+  post: Post;
+}
+
 class ApiError extends Error {
   readonly status: number;
 
@@ -183,22 +193,28 @@ function SignInForm({ error, busy, onSubmit }: SignInFormProps) {
 
 interface ProfileViewProps {
   profile: Profile;
+  posts: Post[];
   error: string;
   signingOut: boolean;
   saving: boolean;
+  creatingPost: boolean;
   onSignOut: () => void;
   onSave: (update: ProfileUpdate) => Promise<void>;
   onUploadImage: (image: File) => Promise<void>;
+  onCreatePost: (content: string) => Promise<void>;
 }
 
 function ProfileView({
   profile,
+  posts,
   error,
   signingOut,
   saving,
+  creatingPost,
   onSignOut,
   onSave,
   onUploadImage,
+  onCreatePost,
 }: ProfileViewProps) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(profile.name);
@@ -207,6 +223,8 @@ function ProfileView({
   const [removeImage, setRemoveImage] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [imageFailed, setImageFailed] = useState(false);
+  const [postContent, setPostContent] = useState("");
+  const [postError, setPostError] = useState("");
   const showImage =
     profile.profileImageUrl !== null &&
     isHttpImageUrl(profile.profileImageUrl) &&
@@ -244,6 +262,21 @@ function ProfileView({
         requestError instanceof Error
           ? requestError.message
           : "Unable to update your profile.",
+      );
+    }
+  }
+
+  async function handleCreatePost(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPostError("");
+    try {
+      await onCreatePost(postContent);
+      setPostContent("");
+    } catch (requestError) {
+      setPostError(
+        requestError instanceof Error
+          ? requestError.message
+          : "Unable to publish your post.",
       );
     }
   }
@@ -472,6 +505,67 @@ function ProfileView({
           )}
         </article>
 
+        <section className="posts-section" aria-labelledby="create-post-heading">
+          <div className="posts-section-heading">
+            <p className="eyebrow">SHARE WITH YOUR COMMUNITY</p>
+            <h2 id="create-post-heading">Create a post</h2>
+          </div>
+          <form className="post-composer" onSubmit={handleCreatePost}>
+            <label className="visually-hidden" htmlFor="post-content">
+              What's on your mind?
+            </label>
+            <textarea
+              id="post-content"
+              maxLength={2000}
+              onChange={(event) => setPostContent(event.target.value)}
+              placeholder="What's on your mind?"
+              required
+              rows={4}
+              value={postContent}
+            />
+            <div className="post-composer-footer">
+              {postError ? (
+                <p className="form-error post-error" role="alert">
+                  {postError}
+                </p>
+              ) : (
+                <span className="post-character-count">
+                  {postContent.length}/2000
+                </span>
+              )}
+              <button
+                className="primary-button publish-post-button"
+                disabled={creatingPost || postContent.trim().length === 0}
+                type="submit"
+              >
+                {creatingPost ? "Publishing..." : "Publish post"}
+              </button>
+            </div>
+          </form>
+
+          {posts.length > 0 && (
+            <div className="recent-posts">
+              <h3>Just shared</h3>
+              {posts.map((post) => (
+                <article className="recent-post" key={post.id}>
+                  <div className="recent-post-avatar" aria-hidden="true">
+                    {profile.name.charAt(0).toUpperCase()}
+                  </div>
+                  <div className="recent-post-body">
+                    <div className="recent-post-meta">
+                      <strong>{profile.name}</strong>
+                      <time dateTime={post.createdAt}>
+                        {new Date(post.createdAt).toLocaleString()}
+                      </time>
+                    </div>
+                    <p>{post.content}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+
         <p className="profile-footnote">
           Your profile is a small introduction to the people you meet here.
         </p>
@@ -487,6 +581,7 @@ function ProfileView({
 
 export default function App() {
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [posts, setPosts] = useState<Post[]>([]);
   const [screen, setScreen] = useState<"loading" | "signin" | "profile" | "error">(
     "loading",
   );
@@ -548,10 +643,12 @@ export default function App() {
         method: "POST",
       });
       setProfile(null);
+      setPosts([]);
       setScreen("signin");
     } catch (requestError) {
       if (requestError instanceof ApiError && requestError.status === 401) {
         setProfile(null);
+        setPosts([]);
         setScreen("signin");
         setError("Your session expired. Please sign in again.");
       } else {
@@ -599,6 +696,7 @@ export default function App() {
   return (
     <ProfileView
       error={error}
+      posts={posts}
       onSignOut={() => void handleSignOut()}
       onSave={async (update) => {
         setBusy(true);
@@ -615,6 +713,19 @@ export default function App() {
       profile={profile}
       signingOut={busy}
       saving={busy}
+      creatingPost={busy}
+      onCreatePost={async (content) => {
+        setBusy(true);
+        try {
+          const result = await requestJson<PostResponse>("/api/posts", {
+            method: "POST",
+            body: JSON.stringify({ content }),
+          });
+          setPosts((currentPosts) => [result.post, ...currentPosts]);
+        } finally {
+          setBusy(false);
+        }
+      }}
       onUploadImage={async (image) => {
         setBusy(true);
         try {

@@ -760,6 +760,167 @@ input:focus-visible {
   text-align: center;
 }
 
+.posts-section {
+  margin-top: 42px;
+}
+
+.posts-section-heading {
+  margin-bottom: 17px;
+}
+
+.posts-section-heading .eyebrow {
+  margin-bottom: 7px;
+}
+
+.posts-section-heading h2 {
+  margin: 0;
+  color: #243a30;
+  font-family: "Manrope", sans-serif;
+  font-size: 23px;
+  letter-spacing: -0.8px;
+}
+
+.post-composer,
+.recent-post {
+  border: 1px solid #e7ece6;
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 12px 35px rgb(37 66 52 / 4%);
+}
+
+.post-composer {
+  padding: 18px;
+}
+
+.post-composer textarea {
+  display: block;
+  width: 100%;
+  min-height: 104px;
+  padding: 12px 13px;
+  border: 1px solid #e5ebe4;
+  border-radius: 10px;
+  color: #263a30;
+  background: #fcfdfb;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.post-composer textarea::placeholder {
+  color: #9aa59e;
+}
+
+.post-composer textarea:focus {
+  border-color: #6b9b83;
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(107 155 131 / 13%);
+}
+
+.post-composer-footer {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.post-character-count {
+  color: #8b9790;
+  font-size: 11px;
+}
+
+.post-error {
+  margin: 0;
+}
+
+.publish-post-button {
+  min-height: 40px;
+  padding: 0 17px;
+  font-size: 12px;
+}
+
+.publish-post-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.recent-posts {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.recent-posts h3 {
+  margin: 0 0 2px;
+  color: #66776c;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.recent-post {
+  display: flex;
+  gap: 13px;
+  padding: 17px;
+}
+
+.recent-post-avatar {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  place-items: center;
+  border-radius: 50%;
+  color: #205849;
+  background: linear-gradient(140deg, #e1f1d8, #a9d2b7);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.recent-post-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.recent-post-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 9px;
+}
+
+.recent-post-meta strong {
+  color: #293d33;
+  font-size: 12px;
+}
+
+.recent-post-meta time {
+  color: #8c9890;
+  font-size: 10px;
+}
+
+.recent-post-body > p {
+  overflow-wrap: anywhere;
+  margin: 8px 0 0;
+  color: #44554b;
+  font-size: 13px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
 .profile-error {
   margin-top: 14px;
   text-align: center;

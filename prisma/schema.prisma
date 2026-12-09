@@ -18,4 +18,16 @@ model User {
   passwordHash    String
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
+  posts           Post[]
+}
+
+model Post {
+  id        String   @id @default(uuid()) @db.Uuid
+  content   String   @db.VarChar(2000)
+  authorId  String   @db.Uuid
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([authorId, createdAt])
 }

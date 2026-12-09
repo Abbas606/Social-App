@@ -3,6 +3,7 @@ import cookieParser from "cookie-parser";
 import { authenticate } from "./middleware/authenticate";
 import { profileImageDirectory, profileImageUrlPrefix } from "./lib/profile-image-storage";
 import authRoutes from "./routes/auth.routes";
+import postsRoutes from "./routes/posts.routes";
 import profileRoutes from "./routes/profile.routes";
 
 export const app = express();
@@ -29,6 +30,7 @@ app.use(express.json({ limit: "10kb" }));
 app.get("/health", (_req, res) => res.status(200).json({ status: "ok" }));
 app.use("/api/auth", authRoutes);
 app.use("/api/profile", profileRoutes);
+app.use("/api/posts", postsRoutes);
 app.use(
   profileImageUrlPrefix,
   express.static(profileImageDirectory, {
