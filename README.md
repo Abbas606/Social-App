@@ -45,10 +45,16 @@ the sign-in screen.
 `profileImageUrl`. The profile name is the signup username. Authenticated
 `PATCH /api/profile/me` accepts `name`, `bio`, and `profileImageUrl`; name is
 required for every profile and must be 3–100 letters, numbers, or underscores.
-Bio is limited to 300 characters, and image
-URLs must use HTTP or HTTPS. Send `null` to clear the bio or image URL. Email
-is read-only and is rejected if included in the update request. Duplicate
+Bio is limited to 300 characters. Send `null` to clear the bio or image URL.
+Email is read-only and is rejected if included in the update request. Duplicate
 names return `409`; invalid profile data returns `400`.
+
+`POST /api/profile/me/image` accepts an authenticated multipart upload in the
+`image` field. JPEG, PNG, and WebP files up to 5 MB are supported. Images are
+stored under `UPLOAD_DIR/profile-images` (default `./uploads/profile-images`)
+and served through the authenticated `/uploads/profile-images/...` path.
+Uploading another image replaces the profile's image and removes its previous
+local upload.
 
 All endpoints except `POST /api/auth/signup`, `POST /api/auth/signin`, and
 `GET`/`HEAD /health` require a valid token. The `authenticate` middleware from
@@ -65,5 +71,5 @@ dev` from the project root, then in another terminal run `npm install` and
 `npm run dev` from `client/`. Open the Vite URL shown in the terminal. The
 frontend signs in through the API, uses the HttpOnly cookie to load the
 profile, and does not persist the response-body token in browser storage.
-Signed-in users can edit their name, bio, and profile image URL from the
-profile screen; their email remains read-only.
+Signed-in users can edit their name and bio, upload/replace/remove their
+profile image, and see their email as read-only.

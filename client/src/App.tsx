@@ -16,7 +16,7 @@ interface ProfileResponse {
 interface ProfileUpdate {
   name: string;
   bio: string | null;
-  profileImageUrl: string | null;
+  profileImageUrl?: null;
 }
 
 class ApiError extends Error {
@@ -34,7 +34,11 @@ async function requestJson<T>(
   init?: RequestInit,
 ): Promise<T> {
   const headers = new Headers(init?.headers);
-  if (init?.body && !headers.has("Content-Type")) {
+  if (
+    init?.body &&
+    !(init.body instanceof FormData) &&
+    !headers.has("Content-Type")
+  ) {
     headers.set("Content-Type", "application/json");
   }
 
@@ -66,6 +70,10 @@ async function requestJson<T>(
 }
 
 function isHttpImageUrl(value: string): boolean {
+  if (/^\/uploads\/profile-images\/[a-f0-9-]{36}\.(jpg|png|webp)$/.test(value)) {
+    return true;
+  }
+
   try {
     const url = new URL(value);
     return url.protocol === "https:" || url.protocol === "http:";
@@ -180,6 +188,7 @@ interface ProfileViewProps {
   saving: boolean;
   onSignOut: () => void;
   onSave: (update: ProfileUpdate) => Promise<void>;
+  onUploadImage: (image: File) => Promise<void>;
 }
 
 function ProfileView({
@@ -189,13 +198,13 @@ function ProfileView({
   saving,
   onSignOut,
   onSave,
+  onUploadImage,
 }: ProfileViewProps) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(profile.name);
   const [bio, setBio] = useState(profile.bio ?? "");
-  const [profileImageUrl, setProfileImageUrl] = useState(
-    profile.profileImageUrl ?? "",
-  );
+  const [selectedImage, setSelectedImage] = useState<File | null>(null);
+  const [removeImage, setRemoveImage] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [imageFailed, setImageFailed] = useState(false);
   const showImage =
@@ -203,10 +212,15 @@ function ProfileView({
     isHttpImageUrl(profile.profileImageUrl) &&
     !imageFailed;
 
+  useEffect(() => {
+    setImageFailed(false);
+  }, [profile.profileImageUrl]);
+
   function startEditing() {
     setName(profile.name);
     setBio(profile.bio ?? "");
-    setProfileImageUrl(profile.profileImageUrl ?? "");
+    setSelectedImage(null);
+    setRemoveImage(false);
     setSaveError("");
     setEditing(true);
   }
@@ -215,10 +229,14 @@ function ProfileView({
     event.preventDefault();
     setSaveError("");
     try {
+      if (selectedImage) {
+        await onUploadImage(selectedImage);
+      }
+
       await onSave({
         name,
         bio: bio.trim() || null,
-        profileImageUrl: profileImageUrl.trim() || null,
+        ...(removeImage && { profileImageUrl: null }),
       });
       setEditing(false);
     } catch (requestError) {
@@ -317,7 +335,7 @@ function ProfileView({
                     onChange={(event) => setName(event.target.value)}
                     pattern="[A-Za-z0-9_]+"
                     required
-                    title="Use 3–30 letters, numbers, or underscores."
+                    title="Use 3–100 letters, numbers, or underscores."
                     value={name}
                   />
                   <small>Your name can use letters, numbers, and underscores.</small>
@@ -349,19 +367,53 @@ function ProfileView({
 
                 <label
                   className="edit-field edit-field-wide"
-                  htmlFor="profile-image-url"
+                  htmlFor="profile-image"
                 >
-                  <span>Profile image URL</span>
+                  <span>Profile image</span>
                   <input
-                    autoComplete="url"
-                    id="profile-image-url"
-                    maxLength={2048}
-                    onChange={(event) => setProfileImageUrl(event.target.value)}
-                    placeholder="https://example.com/your-photo.jpg"
-                    type="url"
-                    value={profileImageUrl}
+                    accept="image/jpeg,image/png,image/webp"
+                    id="profile-image"
+                    onChange={(event) => {
+                      const image = event.target.files?.[0] ?? null;
+                      setSaveError("");
+                      if (image && image.size > 5 * 1024 * 1024) {
+                        setSelectedImage(null);
+                        setSaveError("Profile images must be 5 MB or smaller.");
+                        event.target.value = "";
+                        return;
+                      }
+                      setSelectedImage(image);
+                      setRemoveImage(false);
+                    }}
+                    type="file"
                   />
-                  <small>Use an HTTP or HTTPS image link. Leave blank to remove it.</small>
+                  <small>
+                    JPEG, PNG, or WebP; maximum file size 5 MB.
+                    {selectedImage ? ` Selected: ${selectedImage.name}` : ""}
+                  </small>
+                  {(profile.profileImageUrl || selectedImage) && (
+                    <button
+                      className="remove-image-button"
+                      onClick={() => {
+                        if (selectedImage) {
+                          setSelectedImage(null);
+                        } else {
+                          setRemoveImage(!removeImage);
+                        }
+                        const input = document.getElementById(
+                          "profile-image",
+                        ) as HTMLInputElement | null;
+                        if (input) input.value = "";
+                      }}
+                      type="button"
+                    >
+                      {selectedImage
+                        ? "Discard selected image"
+                        : removeImage
+                          ? "Keep current image"
+                          : "Remove image"}
+                    </button>
+                  )}
                 </label>
               </div>
 
@@ -562,6 +614,20 @@ export default function App() {
       profile={profile}
       signingOut={busy}
       saving={busy}
+      onUploadImage={async (image) => {
+        setBusy(true);
+        try {
+          const formData = new FormData();
+          formData.append("image", image);
+          const result = await requestJson<ProfileResponse>(
+            "/api/profile/me/image",
+            { method: "POST", body: formData },
+          );
+          setProfile(result.profile);
+        } finally {
+          setBusy(false);
+        }
+      }}
     />
   );
 }

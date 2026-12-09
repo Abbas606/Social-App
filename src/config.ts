@@ -1,4 +1,5 @@
 import "dotenv/config";
+import path from "node:path";
 
 const jwtSecret = process.env.JWT_SECRET;
 const jwtExpiresInSeconds = Number(process.env.JWT_EXPIRES_IN_SECONDS);
@@ -18,5 +19,6 @@ if (
 export const config = {
   jwtSecret,
   jwtExpiresInSeconds,
+  uploadDirectory: path.resolve(process.env.UPLOAD_DIR ?? "uploads"),
   port: Number(process.env.PORT ?? 3000),
 };

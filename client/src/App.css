@@ -600,6 +600,27 @@ input:focus-visible {
   padding: 0 12px;
 }
 
+.edit-field input[type="file"] {
+  height: auto;
+  min-height: 44px;
+  padding: 8px;
+  color: #64746a;
+  font-size: 11px;
+}
+
+.edit-field input[type="file"]::file-selector-button {
+  min-height: 27px;
+  margin-right: 10px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  color: #365b4b;
+  background: #eaf3e8;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+
 .edit-field textarea {
   min-height: 96px;
   padding: 12px;
@@ -625,6 +646,17 @@ input:focus-visible {
   font-size: 10px;
   font-weight: 400;
   line-height: 1.5;
+}
+
+.remove-image-button {
+  width: fit-content;
+  padding: 0;
+  border: 0;
+  color: #a13d34;
+  background: transparent;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .edit-actions {
