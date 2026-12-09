@@ -56,7 +56,9 @@ MIME type), auto-oriented, resized, and stored as WebP under
 `UPLOAD_DIR/profile-images` (default `./uploads/profile-images`). They are
 served through the authenticated `/uploads/profile-images/...` path. The
 database stores only this file path in `profileImageUrl`; image bytes stay on
-the filesystem and are never written to PostgreSQL.
+the filesystem and are never written to PostgreSQL. The server generates a
+random filename for every upload; the client-provided filename is never used
+to construct a storage path.
 Uploading another image replaces the profile's image and removes its previous
 local upload. Unsupported or invalid images return `400`; files larger than
 5 MB return `413`.
