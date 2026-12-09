@@ -54,7 +54,9 @@ names return `409`; invalid profile data returns `400`.
 decoded and checked on the server (not trusted based on the browser-supplied
 MIME type), auto-oriented, resized, and stored as WebP under
 `UPLOAD_DIR/profile-images` (default `./uploads/profile-images`). They are
-served through the authenticated `/uploads/profile-images/...` path.
+served through the authenticated `/uploads/profile-images/...` path. The
+database stores only this file path in `profileImageUrl`; image bytes stay on
+the filesystem and are never written to PostgreSQL.
 Uploading another image replaces the profile's image and removes its previous
 local upload. Unsupported or invalid images return `400`; files larger than
 5 MB return `413`.
