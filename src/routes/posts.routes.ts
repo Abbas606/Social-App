@@ -179,7 +179,7 @@ router.post("/", parsePostImageUpload, async (req, res) => {
 });
 
 router.put("/:postId/like", async (req, res) => {
-  const userId = res.locals.auth?.userId;
+  const userId: string | undefined = res.locals.auth?.userId;
   if (!userId) {
     return res.status(401).json({ error: "Unauthorized." });
   }
@@ -188,7 +188,7 @@ router.put("/:postId/like", async (req, res) => {
   if (!parsedPostId.success) {
     return res.status(400).json({ error: "Invalid post ID." });
   }
-  const postId = parsedPostId.data;
+  const postId: string = parsedPostId.data;
 
   const post = await prisma.post.findUnique({
     where: { id: postId },
@@ -198,32 +198,22 @@ router.put("/:postId/like", async (req, res) => {
     return res.status(404).json({ error: "Post not found." });
   }
 
-  await prisma.post.update({
-    where: { id: postId },
-    data: {
-      likes: {
-        upsert: {
-          where: { userId_postId: { userId, postId } },
-          create: { userId },
-          update: {},
-        },
-      },
-    },
+  await prisma.postLike.upsert({
+    where: { userId_postId: { userId, postId } },
+    create: { userId, postId },
+    update: {},
   });
-  const postWithLikeCount = await prisma.post.findUnique({
-    where: { id: postId },
-    select: { _count: { select: { likes: true } } },
-  });
+  const likeCount = await prisma.postLike.count({ where: { postId } });
 
   return res.status(200).json({
     postId,
-    likeCount: postWithLikeCount?._count.likes ?? 0,
+    likeCount,
     likedByCurrentUser: true,
   });
 });
 
 router.delete("/:postId/like", async (req, res) => {
-  const userId = res.locals.auth?.userId;
+  const userId: string | undefined = res.locals.auth?.userId;
   if (!userId) {
     return res.status(401).json({ error: "Unauthorized." });
   }
@@ -232,7 +222,7 @@ router.delete("/:postId/like", async (req, res) => {
   if (!parsedPostId.success) {
     return res.status(400).json({ error: "Invalid post ID." });
   }
-  const postId = parsedPostId.data;
+  const postId: string = parsedPostId.data;
 
   const post = await prisma.post.findUnique({
     where: { id: postId },
