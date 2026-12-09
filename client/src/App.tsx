@@ -13,6 +13,12 @@ interface ProfileResponse {
   profile: Profile;
 }
 
+interface ProfileUpdate {
+  name: string;
+  bio: string | null;
+  profileImageUrl: string | null;
+}
+
 class ApiError extends Error {
   readonly status: number;
 
@@ -171,20 +177,58 @@ interface ProfileViewProps {
   profile: Profile;
   error: string;
   signingOut: boolean;
+  saving: boolean;
   onSignOut: () => void;
+  onSave: (update: ProfileUpdate) => Promise<void>;
 }
 
 function ProfileView({
   profile,
   error,
   signingOut,
+  saving,
   onSignOut,
+  onSave,
 }: ProfileViewProps) {
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState(profile.name);
+  const [bio, setBio] = useState(profile.bio ?? "");
+  const [profileImageUrl, setProfileImageUrl] = useState(
+    profile.profileImageUrl ?? "",
+  );
+  const [saveError, setSaveError] = useState("");
   const [imageFailed, setImageFailed] = useState(false);
   const showImage =
     profile.profileImageUrl !== null &&
     isHttpImageUrl(profile.profileImageUrl) &&
     !imageFailed;
+
+  function startEditing() {
+    setName(profile.name);
+    setBio(profile.bio ?? "");
+    setProfileImageUrl(profile.profileImageUrl ?? "");
+    setSaveError("");
+    setEditing(true);
+  }
+
+  async function handleSave(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaveError("");
+    try {
+      await onSave({
+        name,
+        bio: bio.trim() || null,
+        profileImageUrl: profileImageUrl.trim() || null,
+      });
+      setEditing(false);
+    } catch (requestError) {
+      setSaveError(
+        requestError instanceof Error
+          ? requestError.message
+          : "Unable to update your profile.",
+      );
+    }
+  }
 
   return (
     <main className="profile-page">
@@ -248,31 +292,131 @@ function ProfileView({
             <span className="profile-badge">
               <span aria-hidden="true">✦</span> Community member
             </span>
+            {!editing && (
+              <button
+                className="edit-profile-button"
+                onClick={startEditing}
+                type="button"
+              >
+                <span aria-hidden="true">✎</span>
+                Edit profile
+              </button>
+            )}
           </div>
 
-          <div className="profile-details">
-            <section className="detail-block">
-              <div className="detail-icon email-icon" aria-hidden="true">
-                @
-              </div>
-              <div>
-                <p className="detail-label">EMAIL ADDRESS</p>
-                <p className="detail-value">{profile.email}</p>
-              </div>
-            </section>
+          {editing ? (
+            <form className="profile-edit-form" onSubmit={handleSave}>
+              <div className="edit-form-grid">
+                <label className="edit-field" htmlFor="profile-name">
+                  <span>Name</span>
+                  <input
+                    autoComplete="nickname"
+                    id="profile-name"
+                    maxLength={30}
+                    minLength={3}
+                    onChange={(event) => setName(event.target.value)}
+                    pattern="[A-Za-z0-9_]+"
+                    required
+                    title="Use 3–30 letters, numbers, or underscores."
+                    value={name}
+                  />
+                  <small>Your name can use letters, numbers, and underscores.</small>
+                </label>
 
-            <section className="detail-block bio-block">
-              <div className="detail-icon bio-icon" aria-hidden="true">
-                ✎
+                <label className="edit-field" htmlFor="profile-email">
+                  <span>Email address</span>
+                  <input
+                    id="profile-email"
+                    readOnly
+                    type="email"
+                    value={profile.email}
+                  />
+                  <small>Email addresses can't be changed here.</small>
+                </label>
+
+                <label className="edit-field edit-field-wide" htmlFor="profile-bio">
+                  <span>Bio</span>
+                  <textarea
+                    id="profile-bio"
+                    maxLength={500}
+                    onChange={(event) => setBio(event.target.value)}
+                    placeholder="A little about you..."
+                    rows={4}
+                    value={bio}
+                  />
+                  <small>{bio.length}/500 characters</small>
+                </label>
+
+                <label
+                  className="edit-field edit-field-wide"
+                  htmlFor="profile-image-url"
+                >
+                  <span>Profile image URL</span>
+                  <input
+                    autoComplete="url"
+                    id="profile-image-url"
+                    maxLength={2048}
+                    onChange={(event) => setProfileImageUrl(event.target.value)}
+                    placeholder="https://example.com/your-photo.jpg"
+                    type="url"
+                    value={profileImageUrl}
+                  />
+                  <small>Use an HTTP or HTTPS image link. Leave blank to remove it.</small>
+                </label>
               </div>
-              <div>
-                <p className="detail-label">ABOUT YOU</p>
-                <p className={`detail-value${profile.bio ? "" : " empty-value"}`}>
-                  {profile.bio || "No bio added yet."}
+
+              {saveError && (
+                <p className="form-error edit-error" role="alert">
+                  {saveError}
                 </p>
+              )}
+
+              <div className="edit-actions">
+                <button
+                  className="cancel-edit-button"
+                  disabled={saving}
+                  onClick={() => {
+                    setEditing(false);
+                    setSaveError("");
+                  }}
+                  type="button"
+                >
+                  Cancel
+                </button>
+                <button
+                  className="primary-button save-profile-button"
+                  disabled={saving}
+                  type="submit"
+                >
+                  {saving ? "Saving..." : "Save changes"}
+                </button>
               </div>
-            </section>
-          </div>
+            </form>
+          ) : (
+            <div className="profile-details">
+              <section className="detail-block">
+                <div className="detail-icon email-icon" aria-hidden="true">
+                  @
+                </div>
+                <div>
+                  <p className="detail-label">EMAIL ADDRESS</p>
+                  <p className="detail-value">{profile.email}</p>
+                </div>
+              </section>
+
+              <section className="detail-block bio-block">
+                <div className="detail-icon bio-icon" aria-hidden="true">
+                  ✎
+                </div>
+                <div>
+                  <p className="detail-label">ABOUT YOU</p>
+                  <p className={`detail-value${profile.bio ? "" : " empty-value"}`}>
+                    {profile.bio || "No bio added yet."}
+                  </p>
+                </div>
+              </section>
+            </div>
+          )}
         </article>
 
         <p className="profile-footnote">
@@ -403,8 +547,21 @@ export default function App() {
     <ProfileView
       error={error}
       onSignOut={() => void handleSignOut()}
+      onSave={async (update) => {
+        setBusy(true);
+        try {
+          const result = await requestJson<ProfileResponse>("/api/profile/me", {
+            method: "PATCH",
+            body: JSON.stringify(update),
+          });
+          setProfile(result.profile);
+        } finally {
+          setBusy(false);
+        }
+      }}
       profile={profile}
       signingOut={busy}
+      saving={busy}
     />
   );
 }

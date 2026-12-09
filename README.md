@@ -42,8 +42,12 @@ token; on successful sign-out it clears its local profile state and returns to
 the sign-in screen.
 
 `GET /api/profile/me` returns the signed-in user's `name`, `email`, `bio`, and
-`profileImageUrl`. The profile name is the signup username; bio and image URL
-are optional and are initially empty.
+`profileImageUrl`. The profile name is the signup username. Authenticated
+`PATCH /api/profile/me` accepts `name`, `bio`, and `profileImageUrl`; name
+follows the same username rules, bio is limited to 500 characters, and image
+URLs must use HTTP or HTTPS. Send `null` to clear the bio or image URL. Email
+is read-only and is rejected if included in the update request. Duplicate
+names return `409`; invalid profile data returns `400`.
 
 All endpoints except `POST /api/auth/signup`, `POST /api/auth/signin`, and
 `GET`/`HEAD /health` require a valid token. The `authenticate` middleware from
@@ -59,6 +63,6 @@ The React + TypeScript frontend lives in `client/`. Run the API with `npm run
 dev` from the project root, then in another terminal run `npm install` and
 `npm run dev` from `client/`. Open the Vite URL shown in the terminal. The
 frontend signs in through the API, uses the HttpOnly cookie to load the
-profile, and does not persist the response-body token in browser storage. The
-profile name uses the existing username; bio and image URL are currently
-optional fields for a later profile-editing feature.
+profile, and does not persist the response-body token in browser storage.
+Signed-in users can edit their name, bio, and profile image URL from the
+profile screen; their email remains read-only.
