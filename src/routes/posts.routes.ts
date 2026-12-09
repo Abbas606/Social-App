@@ -74,7 +74,9 @@ router.get("/", async (req, res) => {
   }
 
   const { limit, cursor } = parsed.data;
-  const rows = await prisma.post.findMany({
+  const rows = await (prisma as typeof prisma & {
+    post: { findMany: (args: any) => Promise<any[]> };
+  }).post.findMany({
     take: limit + 1,
     ...(cursor && { cursor: { id: cursor }, skip: 1 }),
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
