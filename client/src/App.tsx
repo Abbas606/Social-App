@@ -297,9 +297,10 @@ function ProfileView({
                   src={profile.profileImageUrl ?? undefined}
                 />
               ) : (
-                <span aria-label="No profile image" role="img">
-                  {profile.name.trim().charAt(0).toUpperCase() || "?"}
-                </span>
+                <img
+                  alt={`Default avatar for ${profile.name}`}
+                  src="/default-avatar.svg"
+                />
               )}
             </div>
             <div className="profile-heading">
