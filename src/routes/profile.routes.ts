@@ -4,6 +4,7 @@ import path from "node:path";
 import { Prisma } from "@prisma/client";
 import multer from "multer";
 import { RequestHandler, Router } from "express";
+import sharp from "sharp";
 import { z } from "zod";
 import { prisma } from "../lib/prisma";
 import {
@@ -14,7 +15,11 @@ import {
 
 const router = Router();
 const maxProfileImageSize = 5 * 1024 * 1024;
-const allowedImageTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
+const allowedImageTypes = new Map([
+  ["image/jpeg", "jpeg"],
+  ["image/png", "png"],
+  ["image/webp", "webp"],
+]);
 const profileImageUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: maxProfileImageSize, files: 1 },
@@ -38,34 +43,6 @@ const parseProfileImageUpload: RequestHandler = (req, res, next) => {
     res.status(400).json({ error: "Upload a JPEG, PNG, or WebP image." });
   });
 };
-
-function detectImageType(
-  buffer: Buffer,
-): { extension: "jpg" | "png" | "webp"; mimeType: string } | undefined {
-  if (
-    buffer.length >= 8 &&
-    buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
-  ) {
-    return { extension: "png", mimeType: "image/png" };
-  }
-
-  if (
-    buffer.length >= 3 &&
-    buffer[0] === 0xff &&
-    buffer[1] === 0xd8 &&
-    buffer[2] === 0xff
-  ) {
-    return { extension: "jpg", mimeType: "image/jpeg" };
-  }
-
-  if (
-    buffer.length >= 12 &&
-    buffer.toString("ascii", 0, 4) === "RIFF" &&
-    buffer.toString("ascii", 8, 12) === "WEBP"
-  ) {
-    return { extension: "webp", mimeType: "image/webp" };
-  }
-}
 
 const profileImageUrlSchema = z
   .string()
@@ -216,8 +193,33 @@ const uploadProfileImage: RequestHandler = async (req, res) => {
     return res.status(400).json({ error: "Choose a JPEG, PNG, or WebP image." });
   }
 
-  const imageType = detectImageType(req.file.buffer);
-  if (!imageType || imageType.mimeType !== req.file.mimetype) {
+  const expectedFormat = allowedImageTypes.get(req.file.mimetype);
+  if (!expectedFormat) {
+    return res.status(400).json({ error: "The uploaded file is not a valid supported image." });
+  }
+
+  let processedImage: Buffer;
+  try {
+    const image = sharp(req.file.buffer, {
+      failOn: "warning",
+      limitInputPixels: 20_000_000,
+    });
+    const metadata = await image.metadata();
+    if (metadata.format !== expectedFormat) {
+      return res.status(400).json({ error: "The uploaded file is not a valid supported image." });
+    }
+
+    processedImage = await image
+      .rotate()
+      .resize({
+        width: 1024,
+        height: 1024,
+        fit: "inside",
+        withoutEnlargement: true,
+      })
+      .webp({ quality: 85 })
+      .toBuffer();
+  } catch {
     return res.status(400).json({ error: "The uploaded file is not a valid supported image." });
   }
 
@@ -229,12 +231,12 @@ const uploadProfileImage: RequestHandler = async (req, res) => {
     return res.status(404).json({ error: "Profile not found." });
   }
 
-  const filename = `${randomUUID()}.${imageType.extension}`;
+  const filename = `${randomUUID()}.webp`;
   const filePath = path.join(profileImageDirectory, filename);
   const imageUrl = `${profileImageUrlPrefix}/${filename}`;
 
   await mkdir(profileImageDirectory, { recursive: true });
-  await writeFile(filePath, req.file.buffer, { flag: "wx" });
+  await writeFile(filePath, processedImage, { flag: "wx" });
 
   let user;
   try {

@@ -51,10 +51,13 @@ names return `409`; invalid profile data returns `400`.
 
 `POST /api/profile/me/image` accepts an authenticated multipart upload in the
 `image` field. JPEG, PNG, and WebP files up to 5 MB are supported. Images are
-stored under `UPLOAD_DIR/profile-images` (default `./uploads/profile-images`)
-and served through the authenticated `/uploads/profile-images/...` path.
+decoded and checked on the server (not trusted based on the browser-supplied
+MIME type), auto-oriented, resized, and stored as WebP under
+`UPLOAD_DIR/profile-images` (default `./uploads/profile-images`). They are
+served through the authenticated `/uploads/profile-images/...` path.
 Uploading another image replaces the profile's image and removes its previous
-local upload.
+local upload. Unsupported or invalid images return `400`; files larger than
+5 MB return `413`.
 
 Profile updates and image uploads may also target `/api/profile/:userId` and
 `/api/profile/:userId/image`. The authenticated user ID must match the target;
