@@ -550,6 +550,9 @@ function PostComments({
               Loading comments...
             </p>
           )}
+          {loaded && comments.length === 0 && (
+            <p className="comments-empty">No comments yet. Be the first to comment.</p>
+          )}
           {comments.map((comment) => (
             <article className="post-comment" key={comment.id}>
               <PostCommentAvatar
@@ -572,11 +575,16 @@ function PostComments({
               {error}
             </p>
           )}
-          {error && !loaded && (
+          {error && (
             <button
               className="comments-action"
               disabled={loading}
-              onClick={() => void loadComments(null, false)}
+              onClick={() =>
+                void loadComments(
+                  loaded ? nextCursor : null,
+                  loaded && nextCursor !== null,
+                )
+              }
               type="button"
             >
               Retry loading comments

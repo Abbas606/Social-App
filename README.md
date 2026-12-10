@@ -133,4 +133,5 @@ profile before rendering protected screens and shows sign-in when the session
 is missing or expired. Authentication uses the HttpOnly cookie; the frontend
 does not persist the response-body token in browser storage.
 Signed-in users can edit their name and bio, upload/replace/remove their
-profile image, and see their email as read-only.
+profile image, and see their email as read-only. Data-backed views show
+loading, empty, and error/retry states for the profile, feed, and comments.
