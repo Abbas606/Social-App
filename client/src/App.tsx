@@ -280,12 +280,17 @@ interface ProfileViewProps {
 interface PostCommentsProps {
   postId: string;
   commentCount: number;
+  currentUser: {
+    name: string;
+    profileImageUrl: string | null;
+  };
   onCommentCountChange: (postId: string, commentCount: number) => void;
 }
 
 function PostComments({
   postId,
   commentCount,
+  currentUser,
   onCommentCountChange,
 }: PostCommentsProps) {
   const [expanded, setExpanded] = useState(false);
@@ -336,6 +341,28 @@ function PostComments({
     event.preventDefault();
     setError("");
     setSubmitting(true);
+    const optimisticId = `pending-${crypto.randomUUID()}`;
+    const optimisticComment: PostComment = {
+      id: optimisticId,
+      body: body.trim(),
+      createdAt: new Date().toISOString(),
+      user: {
+        username: currentUser.name,
+        profileImageUrl: currentUser.profileImageUrl,
+      },
+    };
+    setComments((current) =>
+      [...current, optimisticComment].sort(
+        (left, right) =>
+          new Date(left.createdAt).getTime() -
+            new Date(right.createdAt).getTime() ||
+          left.id.localeCompare(right.id),
+      ),
+    );
+    setBody("");
+    setExpanded(true);
+    onCommentCountChange(postId, commentCount + 1);
+
     try {
       const result = await requestJson<CreatePostCommentResponse>(
         `/api/posts/${encodeURIComponent(postId)}/comments`,
@@ -345,18 +372,26 @@ function PostComments({
         },
       );
       setComments((current) =>
-        [...current, result.comment].sort(
-          (left, right) =>
-            new Date(left.createdAt).getTime() -
-              new Date(right.createdAt).getTime() ||
-            left.id.localeCompare(right.id),
-        ),
+        current
+          .map((comment) =>
+            comment.id === optimisticId ? result.comment : comment,
+          )
+          .sort(
+            (left, right) =>
+              new Date(left.createdAt).getTime() -
+                new Date(right.createdAt).getTime() ||
+              left.id.localeCompare(right.id),
+          ),
       );
-      setBody("");
       onCommentCountChange(postId, result.commentCount);
       setLoaded(true);
       setExpanded(true);
     } catch (requestError) {
+      setComments((current) =>
+        current.filter((comment) => comment.id !== optimisticId),
+      );
+      setBody(body);
+      onCommentCountChange(postId, commentCount);
       setError(
         requestError instanceof Error
           ? requestError.message
@@ -432,6 +467,7 @@ function PostComments({
             </label>
             <textarea
               id={`comment-${postId}`}
+              disabled={submitting}
               maxLength={1000}
               onChange={(event) => setBody(event.target.value)}
               placeholder="Write a comment..."
@@ -943,6 +979,10 @@ function ProfileView({
                     )}
                     <PostComments
                       commentCount={post.commentCount}
+                      currentUser={{
+                        name: profile.name,
+                        profileImageUrl: profile.profileImageUrl,
+                      }}
                       onCommentCountChange={onCommentCountChange}
                       postId={post.id}
                     />
