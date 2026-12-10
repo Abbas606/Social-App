@@ -61,6 +61,19 @@ const feedQuerySchema = z
   })
   .strict();
 
+const commentQuerySchema = z
+  .object({
+    limit: z.coerce.number().int().min(1).max(50).default(20),
+    cursor: z.string().uuid().optional(),
+  })
+  .strict();
+
+const createCommentSchema = z
+  .object({
+    body: z.string().trim().min(1).max(1000),
+  })
+  .strict();
+
 router.get("/", async (req, res) => {
   const userId = res.locals.auth?.userId;
   if (!userId) {
@@ -90,7 +103,7 @@ router.get("/", async (req, res) => {
       imageUrl: true,
       createdAt: true,
       author: { select: { username: true } },
-      _count: { select: { likes: true } },
+      _count: { select: { likes: true, comments: true } },
       likes: { where: { userId }, select: { userId: true }, take: 1 },
     },
   });
@@ -99,7 +112,7 @@ router.get("/", async (req, res) => {
   const posts = visibleRows.map(({ _count, likes, ...post }) => ({
     ...post,
     likeCount: _count.likes,
-    commentCount: 0,
+    commentCount: _count.comments,
     likedByCurrentUser: likes.length > 0,
   }));
   const nextCursor = hasMore ? posts[posts.length - 1]?.id ?? null : null;
@@ -176,6 +189,101 @@ router.post("/", parsePostImageUpload, async (req, res) => {
 
     throw error;
   }
+});
+
+router.get("/:postId/comments", async (req, res) => {
+  const postId = z.string().uuid().safeParse(req.params.postId);
+  if (!postId.success) {
+    return res.status(400).json({ error: "Invalid post ID." });
+  }
+
+  const parsed = commentQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    return res.status(400).json({
+      error: "Comment limit must be between 1 and 50 and cursor must be a comment ID.",
+      details: parsed.error.issues.map((issue) => ({
+        field: issue.path.join("."),
+        message: issue.message,
+      })),
+    });
+  }
+
+  const post = await prisma.post.findUnique({
+    where: { id: postId.data },
+    select: { id: true },
+  });
+  if (!post) {
+    return res.status(404).json({ error: "Post not found." });
+  }
+
+  const { limit, cursor } = parsed.data;
+  const rows = await prisma.postComment.findMany({
+    where: { postId: postId.data },
+    take: limit + 1,
+    ...(cursor && { cursor: { id: cursor }, skip: 1 }),
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    select: {
+      id: true,
+      body: true,
+      createdAt: true,
+      user: { select: { username: true } },
+    },
+  });
+  const hasMore = rows.length > limit;
+  const comments = hasMore ? rows.slice(0, limit) : rows;
+  const nextCursor = hasMore ? comments[comments.length - 1]?.id ?? null : null;
+
+  return res.status(200).json({ comments, nextCursor });
+});
+
+router.post("/:postId/comments", async (req, res) => {
+  const userId: string | undefined = res.locals.auth?.userId;
+  if (!userId) {
+    return res.status(401).json({ error: "Unauthorized." });
+  }
+
+  const postId = z.string().uuid().safeParse(req.params.postId);
+  if (!postId.success) {
+    return res.status(400).json({ error: "Invalid post ID." });
+  }
+
+  const parsed = createCommentSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({
+      error: "Comment text is required and must be at most 1000 characters.",
+      details: parsed.error.issues.map((issue) => ({
+        field: issue.path.join("."),
+        message: issue.message,
+      })),
+    });
+  }
+
+  const post = await prisma.post.findUnique({
+    where: { id: postId.data },
+    select: { id: true },
+  });
+  if (!post) {
+    return res.status(404).json({ error: "Post not found." });
+  }
+
+  const comment = await prisma.postComment.create({
+    data: {
+      body: parsed.data.body,
+      postId: postId.data,
+      userId,
+    },
+    select: {
+      id: true,
+      body: true,
+      createdAt: true,
+      user: { select: { username: true } },
+    },
+  });
+  const commentCount = await prisma.postComment.count({
+    where: { postId: postId.data },
+  });
+
+  return res.status(201).json({ comment, commentCount });
 });
 
 router.put("/:postId/like", async (req, res) => {

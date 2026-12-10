@@ -41,6 +41,23 @@ interface PostLikeResponse {
   likedByCurrentUser: boolean;
 }
 
+interface PostComment {
+  id: string;
+  body: string;
+  createdAt: string;
+  user: { username: string };
+}
+
+interface PostCommentsPageResponse {
+  comments: PostComment[];
+  nextCursor: string | null;
+}
+
+interface CreatePostCommentResponse {
+  comment: PostComment;
+  commentCount: number;
+}
+
 interface PostsPageResponse {
   posts: Post[];
   nextCursor: string | null;
@@ -235,6 +252,173 @@ interface ProfileViewProps {
   pendingLikePostIds: string[];
   likeErrors: Record<string, string>;
   onSetPostLiked: (postId: string, liked: boolean) => Promise<void>;
+  onCommentCountChange: (postId: string, commentCount: number) => void;
+}
+
+interface PostCommentsProps {
+  postId: string;
+  commentCount: number;
+  onCommentCountChange: (postId: string, commentCount: number) => void;
+}
+
+function PostComments({
+  postId,
+  commentCount,
+  onCommentCountChange,
+}: PostCommentsProps) {
+  const [expanded, setExpanded] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [comments, setComments] = useState<PostComment[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [body, setBody] = useState("");
+  const [error, setError] = useState("");
+
+  async function loadComments(cursor: string | null, append: boolean) {
+    setLoading(true);
+    setError("");
+    try {
+      const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : "";
+      const result = await requestJson<PostCommentsPageResponse>(
+        `/api/posts/${encodeURIComponent(postId)}/comments${query}`,
+      );
+      setComments((current) =>
+        append ? [...current, ...result.comments] : result.comments,
+      );
+      setNextCursor(result.nextCursor);
+      setLoaded(true);
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : "Unable to load comments.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleToggleComments() {
+    if (expanded) {
+      setExpanded(false);
+      return;
+    }
+    setExpanded(true);
+    if (!loaded) {
+      await loadComments(null, false);
+    }
+  }
+
+  async function handleSubmitComment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setSubmitting(true);
+    try {
+      const result = await requestJson<CreatePostCommentResponse>(
+        `/api/posts/${encodeURIComponent(postId)}/comments`,
+        {
+          method: "POST",
+          body: JSON.stringify({ body }),
+        },
+      );
+      setComments((current) => [result.comment, ...current]);
+      setBody("");
+      onCommentCountChange(postId, result.commentCount);
+      setLoaded(true);
+      setExpanded(true);
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : "Unable to publish your comment.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <section className="post-comments" aria-label="Post comments">
+      <button
+        className="comments-toggle"
+        aria-expanded={expanded}
+        onClick={() => void handleToggleComments()}
+        type="button"
+      >
+        {expanded ? "Hide comments" : "View comments"} ({commentCount})
+      </button>
+      {expanded && (
+        <div className="comments-content">
+          {loading && !loaded && (
+            <p className="comments-status" aria-live="polite">
+              Loading comments...
+            </p>
+          )}
+          {comments.map((comment) => (
+            <article className="post-comment" key={comment.id}>
+              <div className="post-comment-meta">
+                <strong>{comment.user.username}</strong>
+                <time dateTime={comment.createdAt}>
+                  {new Date(comment.createdAt).toLocaleString()}
+                </time>
+              </div>
+              <p>{comment.body}</p>
+            </article>
+          ))}
+          {error && (
+            <p className="form-error comment-error" role="alert">
+              {error}
+            </p>
+          )}
+          {error && !loaded && (
+            <button
+              className="comments-action"
+              disabled={loading}
+              onClick={() => void loadComments(null, false)}
+              type="button"
+            >
+              Retry loading comments
+            </button>
+          )}
+          {nextCursor && (
+            <button
+              className="comments-action"
+              disabled={loading}
+              onClick={() => void loadComments(nextCursor, true)}
+              type="button"
+            >
+              {loading ? "Loading..." : "Load older comments"}
+            </button>
+          )}
+          <form className="comment-composer" onSubmit={handleSubmitComment}>
+            <label className="visually-hidden" htmlFor={`comment-${postId}`}>
+              Write a comment
+            </label>
+            <textarea
+              id={`comment-${postId}`}
+              maxLength={1000}
+              onChange={(event) => setBody(event.target.value)}
+              placeholder="Write a comment..."
+              required
+              rows={2}
+              value={body}
+            />
+            <div className="comment-composer-footer">
+              <span>{body.length}/1000</span>
+              <button
+                className="comments-action"
+                disabled={submitting || body.trim().length === 0}
+                type="submit"
+              >
+                {submitting ? "Posting..." : "Comment"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </section>
+  );
 }
 
 function ProfileView({
@@ -256,6 +440,7 @@ function ProfileView({
   pendingLikePostIds,
   likeErrors,
   onSetPostLiked,
+  onCommentCountChange,
 }: ProfileViewProps) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(profile.name);
@@ -721,6 +906,11 @@ function ProfileView({
                         {likeErrors[post.id]}
                       </p>
                     )}
+                    <PostComments
+                      commentCount={post.commentCount}
+                      onCommentCountChange={onCommentCountChange}
+                      postId={post.id}
+                    />
                   </div>
                 </article>
               ))}
@@ -1001,6 +1191,13 @@ export default function App() {
       likeErrors={likeErrors}
       loadingPosts={loadingPosts}
       onSetPostLiked={handleSetPostLiked}
+      onCommentCountChange={(postId, commentCount) => {
+        setPosts((currentPosts) =>
+          currentPosts.map((post) =>
+            post.id === postId ? { ...post, commentCount } : post,
+          ),
+        );
+      }}
       pendingLikePostIds={pendingLikePostIds}
       posts={posts}
       onSignOut={() => void handleSignOut()}
