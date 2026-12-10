@@ -1,6 +1,7 @@
 import express, { NextFunction, Request, Response } from "express";
 import cookieParser from "cookie-parser";
 import { authenticate } from "./middleware/authenticate";
+import { cors } from "./middleware/cors";
 import { apiError } from "./lib/api-error";
 import { profileImageDirectory, profileImageUrlPrefix } from "./lib/profile-image-storage";
 import { postImageDirectory, postImageUrlPrefix } from "./lib/post-image-storage";
@@ -11,6 +12,7 @@ import profileRoutes from "./routes/profile.routes";
 export const app = express();
 
 app.use(cookieParser());
+app.use(cors);
 
 app.use((req, res, next) => {
   const path = req.path.toLowerCase().replace(/\/+$/, "") || "/";
