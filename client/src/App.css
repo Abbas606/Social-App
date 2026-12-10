@@ -288,6 +288,27 @@ input:focus-visible {
   text-align: center;
 }
 
+.auth-switch {
+  margin: 20px 0 0;
+  color: #7b8781;
+  font-size: 12px;
+  text-align: center;
+}
+
+.auth-switch button {
+  padding: 0;
+  border: 0;
+  color: #245c4e;
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.auth-switch button:hover {
+  text-decoration: underline;
+}
+
 .signin-footer {
   color: #98a29b;
   text-align: center;
@@ -314,6 +335,34 @@ input:focus-visible {
   display: flex;
   align-items: center;
   gap: 26px;
+}
+
+.main-navigation {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.main-navigation button {
+  min-height: 38px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 9px;
+  color: #64746a;
+  background: transparent;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.main-navigation button:hover {
+  background: #f3f7f1;
+  color: #315a46;
+}
+
+.main-navigation button.active {
+  color: #245c4e;
+  background: #eaf3e8;
 }
 
 .signed-in-label {
@@ -1309,8 +1358,22 @@ input:focus-visible {
   }
 
   .topbar {
-    height: 68px;
-    padding: 0 19px;
+    height: auto;
+    min-height: 68px;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px 19px;
+  }
+
+  .main-navigation {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .main-navigation button {
+    min-height: 35px;
+    padding: 0 11px;
   }
 
   .topbar-actions {

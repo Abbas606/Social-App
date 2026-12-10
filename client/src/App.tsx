@@ -156,9 +156,15 @@ interface SignInFormProps {
   error: string;
   busy: boolean;
   onSubmit: (email: string, password: string) => Promise<void>;
+  onSwitchToSignUp: () => void;
 }
 
-function SignInForm({ error, busy, onSubmit }: SignInFormProps) {
+function SignInForm({
+  error,
+  busy,
+  onSubmit,
+  onSwitchToSignUp,
+}: SignInFormProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
@@ -243,6 +249,131 @@ function SignInForm({ error, busy, onSubmit }: SignInFormProps) {
 
           <p className="privacy-note">
             Your sign-in token stays in a secure, HttpOnly cookie.
+          </p>
+          <p className="auth-switch">
+            New to socially?{" "}
+            <button onClick={onSwitchToSignUp} type="button">
+              Create an account
+            </button>
+          </p>
+        </div>
+        <p className="signin-footer">A more thoughtful corner of the internet.</p>
+      </section>
+    </main>
+  );
+}
+
+interface SignUpFormProps {
+  error: string;
+  busy: boolean;
+  onSubmit: (name: string, email: string, password: string) => Promise<void>;
+  onSwitchToSignIn: () => void;
+}
+
+function SignUpForm({
+  error,
+  busy,
+  onSubmit,
+  onSwitchToSignIn,
+}: SignUpFormProps) {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await onSubmit(name, email, password);
+  }
+
+  return (
+    <main className="auth-layout">
+      <section className="welcome-panel">
+        <a className="brand brand-light" href="/" aria-label="Social App home">
+          <span className="brand-mark">s</span>
+          <span>socially</span>
+        </a>
+        <div className="welcome-copy">
+          <p className="eyebrow">YOUR SPACE, YOUR PEOPLE</p>
+          <h1>Good things happen when we stay connected.</h1>
+          <p>Join your community and start sharing what matters to you.</p>
+        </div>
+        <div className="welcome-orbit orbit-one" aria-hidden="true" />
+        <div className="welcome-orbit orbit-two" aria-hidden="true" />
+        <div className="welcome-orbit orbit-three" aria-hidden="true" />
+        <p className="welcome-footer">A little closer, every day.</p>
+      </section>
+
+      <section className="signin-panel">
+        <div className="mobile-brand">
+          <a className="brand" href="/" aria-label="Social App home">
+            <span className="brand-mark">s</span>
+            <span>socially</span>
+          </a>
+        </div>
+        <div className="signin-card">
+          <p className="eyebrow">JOIN THE COMMUNITY</p>
+          <h2>Create your account</h2>
+          <p className="form-intro">
+            Set up your profile to start sharing with your community.
+          </p>
+
+          <form onSubmit={handleSubmit}>
+            <label htmlFor="signup-name">Username</label>
+            <input
+              autoComplete="username"
+              id="signup-name"
+              maxLength={100}
+              minLength={3}
+              onChange={(event) => setName(event.target.value)}
+              pattern="[A-Za-z0-9_]+"
+              placeholder="Choose a username"
+              required
+              title="Use 3–100 letters, numbers, or underscores."
+              value={name}
+            />
+
+            <label htmlFor="signup-email">Email address</label>
+            <input
+              autoComplete="email"
+              id="signup-email"
+              maxLength={254}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="you@example.com"
+              required
+              type="email"
+              value={email}
+            />
+
+            <label htmlFor="signup-password">Password</label>
+            <input
+              autoComplete="new-password"
+              id="signup-password"
+              maxLength={72}
+              minLength={8}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder="At least 8 characters"
+              required
+              type="password"
+              value={password}
+            />
+
+            {error && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            )}
+
+            <button className="primary-button signin-button" disabled={busy}>
+              {busy ? "Creating account..." : "Create account"}
+              {!busy && <span aria-hidden="true">→</span>}
+            </button>
+          </form>
+
+          <p className="auth-switch">
+            Already have an account?{" "}
+            <button onClick={onSwitchToSignIn} type="button">
+              Sign in
+            </button>
           </p>
         </div>
         <p className="signin-footer">A more thoughtful corner of the internet.</p>
@@ -513,6 +644,9 @@ function ProfileView({
   onSetPostLiked,
   onCommentCountChange,
 }: ProfileViewProps) {
+  const [activeView, setActiveView] = useState<"feed" | "create" | "profile">(
+    "feed",
+  );
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(profile.name);
   const [bio, setBio] = useState(profile.bio ?? "");
@@ -574,6 +708,7 @@ function ProfileView({
       setPostSubject("");
       setPostBody("");
       setPostImage(null);
+      setActiveView("feed");
       if (postImageInput.current) {
         postImageInput.current.value = "";
       }
@@ -593,6 +728,32 @@ function ProfileView({
           <span className="brand-mark">s</span>
           <span>socially</span>
         </a>
+        <nav className="main-navigation" aria-label="Main navigation">
+          <button
+            aria-current={activeView === "feed" ? "page" : undefined}
+            className={activeView === "feed" ? "active" : ""}
+            onClick={() => setActiveView("feed")}
+            type="button"
+          >
+            Feed
+          </button>
+          <button
+            aria-current={activeView === "create" ? "page" : undefined}
+            className={activeView === "create" ? "active" : ""}
+            onClick={() => setActiveView("create")}
+            type="button"
+          >
+            Create post
+          </button>
+          <button
+            aria-current={activeView === "profile" ? "page" : undefined}
+            className={activeView === "profile" ? "active" : ""}
+            onClick={() => setActiveView("profile")}
+            type="button"
+          >
+            Profile
+          </button>
+        </nav>
         <div className="topbar-actions">
           <span className="signed-in-label">
             <span className="status-dot" />
@@ -612,11 +773,30 @@ function ProfileView({
 
       <section className="profile-shell">
         <div className="page-heading">
-          <p className="eyebrow">YOUR ACCOUNT</p>
-          <h1>Your profile</h1>
-          <p>A little snapshot of you and how to find you.</p>
+          <p className="eyebrow">
+            {activeView === "feed"
+              ? "YOUR COMMUNITY"
+              : activeView === "create"
+                ? "SHARE WITH YOUR COMMUNITY"
+                : "YOUR ACCOUNT"}
+          </p>
+          <h1>
+            {activeView === "feed"
+              ? "Community feed"
+              : activeView === "create"
+                ? "Create a post"
+                : "Your profile"}
+          </h1>
+          <p>
+            {activeView === "feed"
+              ? "See what your community is sharing."
+              : activeView === "create"
+                ? "Share a thought, a photo, or both."
+                : "A little snapshot of you and how to find you."}
+          </p>
         </div>
 
+        {activeView === "profile" && (
         <article className="profile-card">
           <div className="profile-cover">
             <span className="cover-caption">YOUR SPACE</span>
@@ -809,12 +989,28 @@ function ProfileView({
             </div>
           )}
         </article>
+        )}
 
-        <section className="posts-section" aria-labelledby="create-post-heading">
+        <section
+          className="posts-section"
+          aria-labelledby={
+            activeView === "create" ? "create-post-heading" : "feed-heading"
+          }
+        >
           <div className="posts-section-heading">
-            <p className="eyebrow">SHARE WITH YOUR COMMUNITY</p>
-            <h2 id="create-post-heading">Create a post</h2>
+            {activeView === "create" ? (
+              <>
+                <p className="eyebrow">SHARE WITH YOUR COMMUNITY</p>
+                <h2 id="create-post-heading">Create a post</h2>
+              </>
+            ) : (
+              <>
+                <p className="eyebrow">WHAT'S HAPPENING</p>
+                <h2 id="feed-heading">Recent posts</h2>
+              </>
+            )}
           </div>
+          {activeView === "create" && (
           <form className="post-composer" onSubmit={handleCreatePost}>
             <label className="visually-hidden" htmlFor="post-subject">
               Post subject
@@ -894,7 +1090,10 @@ function ProfileView({
               </button>
             </div>
           </form>
+          )}
 
+          {activeView === "feed" && (
+          <>
           {feedError && (
             <p className="form-error feed-error" role="alert">
               {feedError}
@@ -1011,11 +1210,15 @@ function ProfileView({
               Retry
             </button>
           )}
+          </>
+          )}
         </section>
 
-        <p className="profile-footnote">
-          Your profile is a small introduction to the people you meet here.
-        </p>
+        {activeView === "profile" && (
+          <p className="profile-footnote">
+            Your profile is a small introduction to the people you meet here.
+          </p>
+        )}
         {error && (
           <p className="form-error profile-error" role="alert">
             {error}
@@ -1035,9 +1238,9 @@ export default function App() {
   const [feedError, setFeedError] = useState("");
   const [pendingLikePostIds, setPendingLikePostIds] = useState<string[]>([]);
   const [likeErrors, setLikeErrors] = useState<Record<string, string>>({});
-  const [screen, setScreen] = useState<"loading" | "signin" | "profile" | "error">(
-    "loading",
-  );
+  const [screen, setScreen] = useState<
+    "loading" | "signup" | "signin" | "profile" | "error"
+  >("loading");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -1128,6 +1331,30 @@ export default function App() {
     }
   }
 
+  async function handleSignUp(name: string, email: string, password: string) {
+    setBusy(true);
+    setError("");
+    try {
+      await requestJson<{ token: string }>("/api/auth/signup", {
+        method: "POST",
+        body: JSON.stringify({ username: name, email, password }),
+      });
+      await requestJson<{ token: string }>("/api/auth/signin", {
+        method: "POST",
+        body: JSON.stringify({ email, password }),
+      });
+      await loadProfile();
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : "Unable to create your account.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function handleSignOut() {
     setBusy(true);
     setError("");
@@ -1171,7 +1398,31 @@ export default function App() {
   }
 
   if (screen === "signin") {
-    return <SignInForm busy={busy} error={error} onSubmit={handleSignIn} />;
+    return (
+      <SignInForm
+        busy={busy}
+        error={error}
+        onSubmit={handleSignIn}
+        onSwitchToSignUp={() => {
+          setError("");
+          setScreen("signup");
+        }}
+      />
+    );
+  }
+
+  if (screen === "signup") {
+    return (
+      <SignUpForm
+        busy={busy}
+        error={error}
+        onSubmit={handleSignUp}
+        onSwitchToSignIn={() => {
+          setError("");
+          setScreen("signin");
+        }}
+      />
+    );
   }
 
   if (screen === "error") {

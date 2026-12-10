@@ -126,7 +126,9 @@ conflict, and server errors. Invalid fields return `400`; image files over
 The React + TypeScript frontend lives in `client/`. Run the API with `npm run
 dev` from the project root, then in another terminal run `npm install` and
 `npm run dev` from `client/`. Open the Vite URL shown in the terminal. The
-frontend signs in through the API, uses the HttpOnly cookie to load the
-profile, and does not persist the response-body token in browser storage.
+frontend provides sign-up and sign-in screens; after signing in, navigation
+switches between the community feed, post creation, and profile screens. New
+accounts are signed in automatically. Authentication uses the HttpOnly cookie;
+the frontend does not persist the response-body token in browser storage.
 Signed-in users can edit their name and bio, upload/replace/remove their
 profile image, and see their email as read-only.
