@@ -1,0 +1,1 @@
+// The client/src folder contains the frontend entry points, components, and styles.

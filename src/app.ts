@@ -1,3 +1,4 @@
+// The src folder contains the API application setup and mounts middleware, routes, and assets.
 import express, { NextFunction, Request, Response } from "express";
 import cookieParser from "cookie-parser";
 import { authenticate } from "./middleware/authenticate";

@@ -1,3 +1,4 @@
+# Root ignore rules keep local API, database, and build artifacts out of source control.
 node_modules/
 dist/
 .env

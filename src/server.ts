@@ -1,3 +1,4 @@
+// The src folder contains the API runtime entry point, configuration, and application setup.
 import { app } from "./app";
 import { config } from "./config";
 

@@ -1,3 +1,4 @@
+// The src/routes folder contains Express endpoint handlers for the API's resource groups.
 import { Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { Response, Router } from "express";

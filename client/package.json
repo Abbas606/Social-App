@@ -1,5 +1,6 @@
 {
   "name": "social-app-client",
+  "description": "The client folder contains the React frontend and its Vite scripts.",
   "private": true,
   "version": "1.0.0",
   "type": "module",

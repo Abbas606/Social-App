@@ -1,3 +1,4 @@
+// The client folder's Vite config serves the frontend and proxies API and upload requests.
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 

@@ -1,3 +1,4 @@
+# The client folder contains the Vite frontend and its local development artifacts.
 # Logs
 logs
 *.log

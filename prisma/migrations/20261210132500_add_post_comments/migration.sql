@@ -1,3 +1,4 @@
+-- The prisma/migrations folder stores ordered SQL changes that build the database schema.
 CREATE TABLE "PostComment" (
     "id" UUID NOT NULL,
     "body" VARCHAR(1000) NOT NULL,

@@ -1,3 +1,4 @@
+// The src/routes folder contains Express endpoint handlers for the API's resource groups.
 import { randomUUID } from "node:crypto";
 import { mkdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";

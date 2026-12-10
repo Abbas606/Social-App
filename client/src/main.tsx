@@ -1,3 +1,4 @@
+// The client/src folder contains the React frontend entry point and application code.
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";

@@ -1,3 +1,4 @@
+// The src folder contains API runtime configuration and service startup code.
 import "dotenv/config";
 import path from "node:path";
 

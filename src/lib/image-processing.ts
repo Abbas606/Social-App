@@ -1,3 +1,4 @@
+// The src/lib folder contains reusable helpers for API validation, persistence, and file handling.
 import sharp from "sharp";
 
 export const maxImageSize = 5 * 1024 * 1024;

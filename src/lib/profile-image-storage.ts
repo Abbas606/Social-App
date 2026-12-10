@@ -1,3 +1,4 @@
+// The src/lib folder contains reusable API helpers for profile-image paths and storage.
 import path from "node:path";
 import { config } from "../config";
 

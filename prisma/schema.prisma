@@ -1,3 +1,4 @@
+// The prisma folder defines the PostgreSQL data model and its migration history.
 generator client {
   provider        = "prisma-client-js"
   previewFeatures = ["postgresqlExtensions"]

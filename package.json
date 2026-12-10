@@ -1,5 +1,6 @@
 {
   "name": "social-app-api",
+  "description": "The repository root contains the social app API, frontend, and database project.",
   "version": "1.0.0",
   "private": true,
   "scripts": {

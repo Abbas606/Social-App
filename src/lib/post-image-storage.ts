@@ -1,3 +1,4 @@
+// The src/lib folder contains reusable API helpers, including paths for stored post images.
 import path from "node:path";
 import { config } from "../config";
 

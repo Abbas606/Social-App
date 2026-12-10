@@ -1,3 +1,4 @@
+// Root TypeScript settings compile the backend API source in src/ into dist/.
 {
   "compilerOptions": {
     "target": "ES2022",

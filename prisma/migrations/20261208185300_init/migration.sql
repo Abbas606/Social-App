@@ -1,3 +1,4 @@
+-- The prisma/migrations folder stores ordered SQL changes that build the database schema.
 CREATE EXTENSION IF NOT EXISTS "citext";
 
 CREATE TABLE "User" (

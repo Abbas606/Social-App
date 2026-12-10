@@ -1,3 +1,4 @@
+<!-- The repository root brings together the API, frontend, and database setup documentation. -->
 # Social app API
 
 ## Setup

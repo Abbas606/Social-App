@@ -1,3 +1,4 @@
+-- The prisma/migrations folder stores ordered SQL changes that build the database schema.
 ALTER TABLE "Post" RENAME COLUMN "content" TO "body";
 
 ALTER TABLE "Post" ADD COLUMN "subject" VARCHAR(150);

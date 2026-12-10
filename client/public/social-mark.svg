@@ -1,3 +1,4 @@
+<!-- The client/public folder stores static browser assets, including the app's favicon mark. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
   <rect width="48" height="48" rx="16" fill="#245c4e" />
   <path

@@ -1,3 +1,4 @@
+// The src/middleware folder contains request handlers that enforce API-wide policies.
 import { RequestHandler } from "express";
 import { apiError } from "../lib/api-error";
 import { config } from "../config";

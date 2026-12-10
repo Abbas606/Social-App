@@ -1,3 +1,4 @@
+// The client/src folder contains the React screens and browser-side app behavior.
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import "./App.css";

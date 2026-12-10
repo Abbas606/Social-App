@@ -1,3 +1,4 @@
+// The src/middleware folder contains request handlers that enforce API-wide policies.
 import { RequestHandler } from "express";
 import jwt from "jsonwebtoken";
 import { config } from "../config";

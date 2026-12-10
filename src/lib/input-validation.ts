@@ -1,3 +1,4 @@
+// The src/lib folder contains shared helpers that translate validation failures into API details.
 import { z } from "zod";
 import type { ApiErrorDetail } from "./api-error";
 

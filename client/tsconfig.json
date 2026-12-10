@@ -1,3 +1,4 @@
+// The client folder configures TypeScript for the browser-based React frontend.
 {
   "compilerOptions": {
     "target": "es2023",
