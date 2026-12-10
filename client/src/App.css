@@ -1064,9 +1064,26 @@ input:focus-visible {
 }
 
 .post-comment {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
   padding: 10px 12px;
   border-radius: 9px;
   background: #f7f9f6;
+}
+
+.post-comment-avatar {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #e4f1dc;
+}
+
+.post-comment-content {
+  min-width: 0;
+  flex: 1;
 }
 
 .post-comment-meta {
@@ -1086,7 +1103,7 @@ input:focus-visible {
   font-size: 10px;
 }
 
-.post-comment > p {
+.post-comment-content > p {
   overflow-wrap: anywhere;
   margin: 6px 0 0;
   color: #44554b;

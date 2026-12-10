@@ -96,7 +96,7 @@ state.
 
 Authenticated users can add a comment with `POST
 /api/posts/:postId/comments`, sending a required `body` of trimmed text up to
-1000 characters. `GET /api/posts/:postId/comments` returns comments newest
+1000 characters. `GET /api/posts/:postId/comments` returns comments oldest
 first, 20 per page by default, with optional `limit` (1–50) and `cursor`
 parameters. Comments are loaded when opened, and newly posted comments appear
 immediately without reloading.

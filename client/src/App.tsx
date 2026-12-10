@@ -45,7 +45,7 @@ interface PostComment {
   id: string;
   body: string;
   createdAt: string;
-  user: { username: string };
+  user: { username: string; profileImageUrl: string | null };
 }
 
 interface PostCommentsPageResponse {
@@ -128,6 +128,28 @@ function isHttpImageUrl(value: string): boolean {
   } catch {
     return false;
   }
+}
+
+function PostCommentAvatar({
+  username,
+  imageUrl,
+}: {
+  username: string;
+  imageUrl: string | null;
+}) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const showImage =
+    imageUrl !== null && isHttpImageUrl(imageUrl) && !imageFailed;
+
+  return (
+    <img
+      alt=""
+      className="post-comment-avatar"
+      onError={() => setImageFailed(true)}
+      src={showImage ? imageUrl : "/default-avatar.svg"}
+      title={`${username}'s profile image`}
+    />
+  );
 }
 
 interface SignInFormProps {
@@ -322,7 +344,14 @@ function PostComments({
           body: JSON.stringify({ body }),
         },
       );
-      setComments((current) => [result.comment, ...current]);
+      setComments((current) =>
+        [...current, result.comment].sort(
+          (left, right) =>
+            new Date(left.createdAt).getTime() -
+              new Date(right.createdAt).getTime() ||
+            left.id.localeCompare(right.id),
+        ),
+      );
       setBody("");
       onCommentCountChange(postId, result.commentCount);
       setLoaded(true);
@@ -357,13 +386,19 @@ function PostComments({
           )}
           {comments.map((comment) => (
             <article className="post-comment" key={comment.id}>
-              <div className="post-comment-meta">
-                <strong>{comment.user.username}</strong>
-                <time dateTime={comment.createdAt}>
-                  {new Date(comment.createdAt).toLocaleString()}
-                </time>
+              <PostCommentAvatar
+                imageUrl={comment.user.profileImageUrl}
+                username={comment.user.username}
+              />
+              <div className="post-comment-content">
+                <div className="post-comment-meta">
+                  <strong>{comment.user.username}</strong>
+                  <time dateTime={comment.createdAt}>
+                    {new Date(comment.createdAt).toLocaleString()}
+                  </time>
+                </div>
+                <p>{comment.body}</p>
               </div>
-              <p>{comment.body}</p>
             </article>
           ))}
           {error && (
@@ -388,7 +423,7 @@ function PostComments({
               onClick={() => void loadComments(nextCursor, true)}
               type="button"
             >
-              {loading ? "Loading..." : "Load older comments"}
+              {loading ? "Loading..." : "Load newer comments"}
             </button>
           )}
           <form className="comment-composer" onSubmit={handleSubmitComment}>

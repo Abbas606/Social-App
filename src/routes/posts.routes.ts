@@ -221,12 +221,12 @@ router.get("/:postId/comments", async (req, res) => {
     where: { postId: postId.data },
     take: limit + 1,
     ...(cursor && { cursor: { id: cursor }, skip: 1 }),
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     select: {
       id: true,
       body: true,
       createdAt: true,
-      user: { select: { username: true } },
+      user: { select: { username: true, profileImageUrl: true } },
     },
   });
   const hasMore = rows.length > limit;
@@ -276,7 +276,7 @@ router.post("/:postId/comments", async (req, res) => {
       id: true,
       body: true,
       createdAt: true,
-      user: { select: { username: true } },
+      user: { select: { username: true, profileImageUrl: true } },
     },
   });
   const commentCount = await prisma.postComment.count({
