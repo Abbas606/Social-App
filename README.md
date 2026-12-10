@@ -109,6 +109,11 @@ If both are present, the header takes precedence. Missing, invalid, and expired
 tokens return `401`. Verified user IDs are available as
 `res.locals.auth.userId`.
 
+Invalid request fields return `400` with a `details` array containing a
+`field` and a human-readable `message` for each validation issue. This applies
+to request bodies, query parameters, path IDs, and image uploads. Image files
+over 5 MB continue to return `413`.
+
 ## Frontend
 
 The React + TypeScript frontend lives in `client/`. Run the API with `npm run

@@ -58,7 +58,22 @@ app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
     "type" in error &&
     error.type === "entity.parse.failed"
   ) {
-    return res.status(400).json({ error: "Malformed JSON request body." });
+    return res.status(400).json({
+      error: "Malformed JSON request body.",
+      details: [{ field: "body", message: "Request body must contain valid JSON." }],
+    });
+  }
+
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "type" in error &&
+    error.type === "entity.too.large"
+  ) {
+    return res.status(413).json({
+      error: "Request body is too large.",
+      details: [{ field: "body", message: "Request body exceeds the allowed size." }],
+    });
   }
 
   console.error("Unhandled API error");

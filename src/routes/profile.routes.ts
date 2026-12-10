@@ -5,6 +5,7 @@ import { Prisma } from "@prisma/client";
 import multer from "multer";
 import { RequestHandler, Router } from "express";
 import { z } from "zod";
+import { validationDetails } from "../lib/input-validation";
 import { prisma } from "../lib/prisma";
 import {
   allowedImageTypes,
@@ -22,7 +23,12 @@ const profileImageUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: maxImageSize, files: 1 },
   fileFilter: (_req, file, callback) => {
-    callback(null, allowedImageTypes.has(file.mimetype));
+    if (!allowedImageTypes.has(file.mimetype)) {
+      callback(new Error("Unsupported image type."));
+      return;
+    }
+
+    callback(null, true);
   },
 });
 
@@ -34,11 +40,21 @@ const parseProfileImageUpload: RequestHandler = (req, res, next) => {
     }
 
     if (error instanceof multer.MulterError && error.code === "LIMIT_FILE_SIZE") {
-      res.status(413).json({ error: "Profile images must be 5 MB or smaller." });
+      res.status(413).json({
+        error: "Profile images must be 5 MB or smaller.",
+        details: [{ field: "image", message: "Image must be 5 MB or smaller." }],
+      });
       return;
     }
 
-    res.status(400).json({ error: "Upload a JPEG, PNG, or WebP image." });
+    const field =
+      error instanceof multer.MulterError && error.field
+        ? error.field
+        : "image";
+    res.status(400).json({
+      error: "Upload a JPEG, PNG, or WebP image.",
+      details: [{ field, message: "Upload one supported image file." }],
+    });
   });
 };
 
@@ -78,7 +94,16 @@ const requireOwnProfile: RequestHandler = (req, res, next) => {
     return;
   }
 
-  if (req.params.userId !== authenticatedUserId) {
+  const parsedUserId = z.string().uuid().safeParse(req.params.userId);
+  if (!parsedUserId.success) {
+    res.status(400).json({
+      error: "Invalid profile ID.",
+      details: [{ field: "userId", message: "Expected a UUID." }],
+    });
+    return;
+  }
+
+  if (parsedUserId.data !== authenticatedUserId) {
     res.status(403).json({ error: "You can only edit your own profile." });
     return;
   }
@@ -122,10 +147,7 @@ const updateProfile: RequestHandler = async (req, res) => {
   if (!parsed.success) {
     return res.status(400).json({
       error: "Invalid profile details.",
-      details: parsed.error.issues.map((issue) => ({
-        field: issue.path.join("."),
-        message: issue.message,
-      })),
+      details: validationDetails(parsed.error),
     });
   }
 
@@ -188,12 +210,18 @@ const uploadProfileImage: RequestHandler = async (req, res) => {
   }
 
   if (!req.file) {
-    return res.status(400).json({ error: "Choose a JPEG, PNG, or WebP image." });
+    return res.status(400).json({
+      error: "Choose a JPEG, PNG, or WebP image.",
+      details: [{ field: "image", message: "An image file is required." }],
+    });
   }
 
   const processedImage = await normalizeUploadedImage(req.file);
   if (!processedImage) {
-    return res.status(400).json({ error: "The uploaded file is not a valid supported image." });
+    return res.status(400).json({
+      error: "The uploaded file is not a valid supported image.",
+      details: [{ field: "image", message: "Upload a valid JPEG, PNG, or WebP image." }],
+    });
   }
 
   const existingUser = await prisma.user.findUnique({

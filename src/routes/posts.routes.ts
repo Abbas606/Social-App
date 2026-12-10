@@ -4,6 +4,7 @@ import path from "node:path";
 import multer from "multer";
 import { RequestHandler, Router } from "express";
 import { z } from "zod";
+import { validationDetails } from "../lib/input-validation";
 import { prisma } from "../lib/prisma";
 import {
   allowedImageTypes,
@@ -34,11 +35,21 @@ const parsePostImageUpload: RequestHandler = (req, res, next) => {
     }
 
     if (error instanceof multer.MulterError && error.code === "LIMIT_FILE_SIZE") {
-      res.status(413).json({ error: "Post images must be 5 MB or smaller." });
+      res.status(413).json({
+        error: "Post images must be 5 MB or smaller.",
+        details: [{ field: "image", message: "Image must be 5 MB or smaller." }],
+      });
       return;
     }
 
-    res.status(400).json({ error: "Upload one JPEG, PNG, or WebP image." });
+    const field =
+      error instanceof multer.MulterError && error.field
+        ? error.field
+        : "image";
+    res.status(400).json({
+      error: "Upload one JPEG, PNG, or WebP image.",
+      details: [{ field, message: "Upload one supported image file." }],
+    });
   });
 };
 
@@ -84,10 +95,7 @@ router.get("/", async (req, res) => {
   if (!parsed.success) {
     return res.status(400).json({
       error: "Feed limit must be between 1 and 50 and cursor must be a post ID.",
-      details: parsed.error.issues.map((issue) => ({
-        field: issue.path.join("."),
-        message: issue.message,
-      })),
+      details: validationDetails(parsed.error, "query"),
     });
   }
 
@@ -130,10 +138,7 @@ router.post("/", parsePostImageUpload, async (req, res) => {
   if (!parsed.success) {
     return res.status(400).json({
       error: "A post requires a subject and either text or an image.",
-      details: parsed.error.issues.map((issue) => ({
-        field: issue.path.join("."),
-        message: issue.message,
-      })),
+      details: validationDetails(parsed.error),
     });
   }
 
@@ -142,7 +147,10 @@ router.post("/", parsePostImageUpload, async (req, res) => {
   if (req.file) {
     const processedImage = await normalizeUploadedImage(req.file);
     if (!processedImage) {
-      return res.status(400).json({ error: "The uploaded file is not a valid supported image." });
+      return res.status(400).json({
+        error: "The uploaded file is not a valid supported image.",
+        details: [{ field: "image", message: "Upload a valid JPEG, PNG, or WebP image." }],
+      });
     }
 
     const filename = `${randomUUID()}.webp`;
@@ -194,17 +202,17 @@ router.post("/", parsePostImageUpload, async (req, res) => {
 router.get("/:postId/comments", async (req, res) => {
   const postId = z.string().uuid().safeParse(req.params.postId);
   if (!postId.success) {
-    return res.status(400).json({ error: "Invalid post ID." });
+    return res.status(400).json({
+      error: "Invalid post ID.",
+      details: [{ field: "postId", message: "Expected a UUID." }],
+    });
   }
 
   const parsed = commentQuerySchema.safeParse(req.query);
   if (!parsed.success) {
     return res.status(400).json({
       error: "Comment limit must be between 1 and 50 and cursor must be a comment ID.",
-      details: parsed.error.issues.map((issue) => ({
-        field: issue.path.join("."),
-        message: issue.message,
-      })),
+      details: validationDetails(parsed.error, "query"),
     });
   }
 
@@ -244,17 +252,17 @@ router.post("/:postId/comments", async (req, res) => {
 
   const postId = z.string().uuid().safeParse(req.params.postId);
   if (!postId.success) {
-    return res.status(400).json({ error: "Invalid post ID." });
+    return res.status(400).json({
+      error: "Invalid post ID.",
+      details: [{ field: "postId", message: "Expected a UUID." }],
+    });
   }
 
   const parsed = createCommentSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({
       error: "Comment text is required and must be at most 1000 characters.",
-      details: parsed.error.issues.map((issue) => ({
-        field: issue.path.join("."),
-        message: issue.message,
-      })),
+      details: validationDetails(parsed.error),
     });
   }
 
@@ -294,7 +302,10 @@ router.put("/:postId/like", async (req, res) => {
 
   const parsedPostId = z.string().uuid().safeParse(req.params.postId);
   if (!parsedPostId.success) {
-    return res.status(400).json({ error: "Invalid post ID." });
+    return res.status(400).json({
+      error: "Invalid post ID.",
+      details: [{ field: "postId", message: "Expected a UUID." }],
+    });
   }
   const postId: string = parsedPostId.data;
 
@@ -328,7 +339,10 @@ router.delete("/:postId/like", async (req, res) => {
 
   const parsedPostId = z.string().uuid().safeParse(req.params.postId);
   if (!parsedPostId.success) {
-    return res.status(400).json({ error: "Invalid post ID." });
+    return res.status(400).json({
+      error: "Invalid post ID.",
+      details: [{ field: "postId", message: "Expected a UUID." }],
+    });
   }
   const postId: string = parsedPostId.data;
 

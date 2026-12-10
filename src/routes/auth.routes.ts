@@ -4,6 +4,7 @@ import { Response, Router } from "express";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
 import { config } from "../config";
+import { validationDetails } from "../lib/input-validation";
 import { prisma } from "../lib/prisma";
 
 const router = Router();
@@ -17,22 +18,26 @@ const passwordSchema = z
     message: "Password must not exceed 72 bytes.",
   });
 
-const signUpSchema = z.object({
-  username: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .min(3)
-    .max(100)
-    .regex(/^[a-z0-9_]+$/, "Use only letters, numbers, and underscores."),
-  email: emailSchema,
-  password: passwordSchema,
-});
+const signUpSchema = z
+  .object({
+    username: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .min(3)
+      .max(100)
+      .regex(/^[a-z0-9_]+$/, "Use only letters, numbers, and underscores."),
+    email: emailSchema,
+    password: passwordSchema,
+  })
+  .strict();
 
-const signInSchema = z.object({
-  email: emailSchema,
-  password: passwordSchema,
-});
+const signInSchema = z
+  .object({
+    email: emailSchema,
+    password: passwordSchema,
+  })
+  .strict();
 
 const accessTokenCookieOptions = {
   httpOnly: true,
@@ -65,10 +70,7 @@ router.post("/signup", async (req, res) => {
   if (!parsed.success) {
     return res.status(400).json({
       error: "Invalid signup details.",
-      details: parsed.error.issues.map((issue) => ({
-        field: issue.path.join("."),
-        message: issue.message,
-      })),
+      details: validationDetails(parsed.error),
     });
   }
 
@@ -101,10 +103,7 @@ router.post("/signin", async (req, res) => {
   if (!parsed.success) {
     return res.status(400).json({
       error: "Invalid sign-in details.",
-      details: parsed.error.issues.map((issue) => ({
-        field: issue.path.join("."),
-        message: issue.message,
-      })),
+      details: validationDetails(parsed.error),
     });
   }
 
