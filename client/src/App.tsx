@@ -926,6 +926,73 @@ export default function App() {
     return null;
   }
 
+  async function handleSetPostLiked(postId: string, liked: boolean) {
+    if (pendingLikePostIds.includes(postId)) {
+      return;
+    }
+
+    const previousPost = posts.find((post) => post.id === postId);
+    if (!previousPost) {
+      return;
+    }
+
+    setPendingLikePostIds((current) => [...current, postId]);
+    setLikeErrors((current) => {
+      const next = { ...current };
+      delete next[postId];
+      return next;
+    });
+    setPosts((currentPosts) =>
+      currentPosts.map((post) =>
+        post.id === postId
+          ? {
+              ...post,
+              likeCount: Math.max(
+                0,
+                post.likeCount + (liked ? 1 : -1),
+              ),
+              likedByCurrentUser: liked,
+            }
+          : post,
+      ),
+    );
+
+    try {
+      const result = await requestJson<PostLikeResponse>(
+        `/api/posts/${encodeURIComponent(postId)}/like`,
+        { method: liked ? "PUT" : "DELETE" },
+      );
+      setPosts((currentPosts) =>
+        currentPosts.map((post) =>
+          post.id === postId
+            ? {
+                ...post,
+                likeCount: result.likeCount,
+                likedByCurrentUser: result.likedByCurrentUser,
+              }
+            : post,
+        ),
+      );
+    } catch (requestError) {
+      setPosts((currentPosts) =>
+        currentPosts.map((post) =>
+          post.id === postId ? previousPost : post,
+        ),
+      );
+      setLikeErrors((current) => ({
+        ...current,
+        [postId]:
+          requestError instanceof Error
+            ? requestError.message
+            : "Unable to update your like.",
+      }));
+    } finally {
+      setPendingLikePostIds((current) =>
+        current.filter((pendingId) => pendingId !== postId),
+      );
+    }
+  }
+
   return (
     <ProfileView
       error={error}
@@ -933,44 +1000,7 @@ export default function App() {
       hasMorePosts={hasMorePosts}
       likeErrors={likeErrors}
       loadingPosts={loadingPosts}
-      onSetPostLiked={async (postId, liked) => {
-        setPendingLikePostIds((current) => [...current, postId]);
-        setLikeErrors((current) => {
-          const next = { ...current };
-          delete next[postId];
-          return next;
-        });
-
-        try {
-          const result = await requestJson<PostLikeResponse>(
-            `/api/posts/${encodeURIComponent(postId)}/like`,
-            { method: liked ? "PUT" : "DELETE" },
-          );
-          setPosts((currentPosts) =>
-            currentPosts.map((post) =>
-              post.id === postId
-                ? {
-                    ...post,
-                    likeCount: result.likeCount,
-                    likedByCurrentUser: result.likedByCurrentUser,
-                  }
-                : post,
-            ),
-          );
-        } catch (requestError) {
-          setLikeErrors((current) => ({
-            ...current,
-            [postId]:
-              requestError instanceof Error
-                ? requestError.message
-                : "Unable to update your like.",
-          }));
-        } finally {
-          setPendingLikePostIds((current) =>
-            current.filter((pendingId) => pendingId !== postId),
-          );
-        }
-      }}
+      onSetPostLiked={handleSetPostLiked}
       pendingLikePostIds={pendingLikePostIds}
       posts={posts}
       onSignOut={() => void handleSignOut()}
