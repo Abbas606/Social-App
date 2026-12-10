@@ -1439,7 +1439,17 @@ export default function App() {
   }
 
   if (!profile) {
-    return null;
+    return (
+      <SignInForm
+        busy={busy}
+        error={error}
+        onSubmit={handleSignIn}
+        onSwitchToSignUp={() => {
+          setError("");
+          setScreen("signup");
+        }}
+      />
+    );
   }
 
   async function handleSetPostLiked(postId: string, liked: boolean) {
