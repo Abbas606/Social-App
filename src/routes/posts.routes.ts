@@ -109,6 +109,16 @@ router.get("/", async (req, res) => {
   }
 
   const { limit, cursor } = parsed.data;
+  if (cursor) {
+    const cursorPost = await prisma.post.findUnique({
+      where: { id: cursor },
+      select: { id: true },
+    });
+    if (!cursorPost) {
+      return res.status(404).json(apiError("Cursor post not found."));
+    }
+  }
+
   const rows = await prisma.post.findMany({
     take: limit + 1,
     ...(cursor && { cursor: { id: cursor }, skip: 1 }),
@@ -153,6 +163,14 @@ router.post("/", parsePostImageUpload, async (req, res) => {
           validationDetails(parsed.error),
         ),
       );
+  }
+
+  const author = await prisma.user.findUnique({
+    where: { id: authorId },
+    select: { id: true },
+  });
+  if (!author) {
+    return res.status(404).json(apiError("User not found."));
   }
 
   let imageUrl: string | null = null;
@@ -294,6 +312,14 @@ router.post("/:postId/comments", async (req, res) => {
     return res.status(404).json(apiError("Post not found."));
   }
 
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true },
+  });
+  if (!user) {
+    return res.status(404).json(apiError("User not found."));
+  }
+
   const comment = await prisma.postComment.create({
     data: {
       body: parsed.data.body,
@@ -336,6 +362,14 @@ router.put("/:postId/like", async (req, res) => {
     return res.status(404).json(apiError("Post not found."));
   }
 
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true },
+  });
+  if (!user) {
+    return res.status(404).json(apiError("User not found."));
+  }
+
   await prisma.postLike.upsert({
     where: { userId_postId: { userId, postId } },
     create: { userId, postId },
@@ -370,6 +404,14 @@ router.delete("/:postId/like", async (req, res) => {
   });
   if (!post) {
     return res.status(404).json(apiError("Post not found."));
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true },
+  });
+  if (!user) {
+    return res.status(404).json(apiError("User not found."));
   }
 
   await prisma.postLike.deleteMany({ where: { userId, postId } });

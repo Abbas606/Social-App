@@ -94,7 +94,7 @@ const updateProfileSchema = z
     message: "Provide at least one profile field to update.",
   });
 
-const requireOwnProfile: RequestHandler = (req, res, next) => {
+const requireOwnProfile: RequestHandler = async (req, res, next) => {
   const authenticatedUserId = res.locals.auth?.userId;
   if (!authenticatedUserId) {
     res.status(401).json(apiError("Unauthorized."));
@@ -106,6 +106,15 @@ const requireOwnProfile: RequestHandler = (req, res, next) => {
     res
       .status(400)
       .json(apiError("Invalid profile ID.", [{ field: "userId", message: "Expected a UUID." }]));
+    return;
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { id: parsedUserId.data },
+    select: { id: true },
+  });
+  if (!user) {
+    res.status(404).json(apiError("Profile not found."));
     return;
   }
 

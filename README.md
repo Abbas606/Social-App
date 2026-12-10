@@ -71,6 +71,7 @@ origin as the frontend so the browser can send its sign-in cookie.
 Profile updates and image uploads may also target `/api/profile/:userId` and
 `/api/profile/:userId/image`. The authenticated user ID must match the target;
 attempts to edit another user's profile return `403`.
+Requests targeting a valid but nonexistent user or post ID return `404`.
 
 `POST /api/posts` lets an authenticated user publish a post with a required
 `subject` (trimmed, at most 150 characters) and optional `body` text (trimmed,
