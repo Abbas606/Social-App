@@ -109,10 +109,13 @@ If both are present, the header takes precedence. Missing, invalid, and expired
 tokens return `401`. Verified user IDs are available as
 `res.locals.auth.userId`.
 
-Invalid request fields return `400` with a `details` array containing a
-`field` and a human-readable `message` for each validation issue. This applies
-to request bodies, query parameters, path IDs, and image uploads. Image files
-over 5 MB continue to return `413`.
+Every error response uses the same JSON shape:
+`{ "error": "Human-readable summary.", "details": [] }`. `details` always
+exists; it contains `{ "field": "...", "message": "..." }` entries for
+field-specific validation failures and is empty when there are no field
+details. This applies to authentication, validation, upload, not-found,
+conflict, and server errors. Invalid fields return `400`; image files over
+5 MB continue to return `413`.
 
 ## Frontend
 

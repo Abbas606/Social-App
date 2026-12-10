@@ -4,6 +4,7 @@ import { Response, Router } from "express";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
 import { config } from "../config";
+import { apiError } from "../lib/api-error";
 import { validationDetails } from "../lib/input-validation";
 import { prisma } from "../lib/prisma";
 
@@ -68,10 +69,9 @@ router.post("/signup", async (req, res) => {
   const parsed = signUpSchema.safeParse(req.body);
 
   if (!parsed.success) {
-    return res.status(400).json({
-      error: "Invalid signup details.",
-      details: validationDetails(parsed.error),
-    });
+    return res
+      .status(400)
+      .json(apiError("Invalid signup details.", validationDetails(parsed.error)));
   }
 
   const { username, email, password } = parsed.data;
@@ -88,9 +88,9 @@ router.post("/signup", async (req, res) => {
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2002"
     ) {
-      return res.status(409).json({
-        error: "That username or email is already registered.",
-      });
+      return res
+        .status(409)
+        .json(apiError("That username or email is already registered."));
     }
 
     throw error;
@@ -101,10 +101,9 @@ router.post("/signin", async (req, res) => {
   const parsed = signInSchema.safeParse(req.body);
 
   if (!parsed.success) {
-    return res.status(400).json({
-      error: "Invalid sign-in details.",
-      details: validationDetails(parsed.error),
-    });
+    return res
+      .status(400)
+      .json(apiError("Invalid sign-in details.", validationDetails(parsed.error)));
   }
 
   const user = await prisma.user.findUnique({
@@ -119,7 +118,7 @@ router.post("/signin", async (req, res) => {
   });
 
   if (!user || !(await bcrypt.compare(parsed.data.password, user.passwordHash))) {
-    return res.status(401).json({ error: "Invalid email or password." });
+    return res.status(401).json(apiError("Invalid email or password."));
   }
 
   const { id, username, email, createdAt } = user;

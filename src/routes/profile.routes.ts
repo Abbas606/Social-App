@@ -5,6 +5,7 @@ import { Prisma } from "@prisma/client";
 import multer from "multer";
 import { RequestHandler, Router } from "express";
 import { z } from "zod";
+import { apiError } from "../lib/api-error";
 import { validationDetails } from "../lib/input-validation";
 import { prisma } from "../lib/prisma";
 import {
@@ -40,10 +41,13 @@ const parseProfileImageUpload: RequestHandler = (req, res, next) => {
     }
 
     if (error instanceof multer.MulterError && error.code === "LIMIT_FILE_SIZE") {
-      res.status(413).json({
-        error: "Profile images must be 5 MB or smaller.",
-        details: [{ field: "image", message: "Image must be 5 MB or smaller." }],
-      });
+      res
+        .status(413)
+        .json(
+          apiError("Profile images must be 5 MB or smaller.", [
+            { field: "image", message: "Image must be 5 MB or smaller." },
+          ]),
+        );
       return;
     }
 
@@ -51,10 +55,13 @@ const parseProfileImageUpload: RequestHandler = (req, res, next) => {
       error instanceof multer.MulterError && error.field
         ? error.field
         : "image";
-    res.status(400).json({
-      error: "Upload a JPEG, PNG, or WebP image.",
-      details: [{ field, message: "Upload one supported image file." }],
-    });
+    res
+      .status(400)
+      .json(
+        apiError("Upload a JPEG, PNG, or WebP image.", [
+          { field, message: "Upload one supported image file." },
+        ]),
+      );
   });
 };
 
@@ -90,21 +97,20 @@ const updateProfileSchema = z
 const requireOwnProfile: RequestHandler = (req, res, next) => {
   const authenticatedUserId = res.locals.auth?.userId;
   if (!authenticatedUserId) {
-    res.status(401).json({ error: "Unauthorized." });
+    res.status(401).json(apiError("Unauthorized."));
     return;
   }
 
   const parsedUserId = z.string().uuid().safeParse(req.params.userId);
   if (!parsedUserId.success) {
-    res.status(400).json({
-      error: "Invalid profile ID.",
-      details: [{ field: "userId", message: "Expected a UUID." }],
-    });
+    res
+      .status(400)
+      .json(apiError("Invalid profile ID.", [{ field: "userId", message: "Expected a UUID." }]));
     return;
   }
 
   if (parsedUserId.data !== authenticatedUserId) {
-    res.status(403).json({ error: "You can only edit your own profile." });
+    res.status(403).json(apiError("You can only edit your own profile."));
     return;
   }
 
@@ -114,7 +120,7 @@ const requireOwnProfile: RequestHandler = (req, res, next) => {
 router.get("/me", async (_req, res) => {
   const userId = res.locals.auth?.userId;
   if (!userId) {
-    return res.status(401).json({ error: "Unauthorized." });
+    return res.status(401).json(apiError("Unauthorized."));
   }
 
   const user = await prisma.user.findUnique({
@@ -128,7 +134,7 @@ router.get("/me", async (_req, res) => {
   });
 
   if (!user) {
-    return res.status(404).json({ error: "Profile not found." });
+    return res.status(404).json(apiError("Profile not found."));
   }
 
   return res.status(200).json({
@@ -145,15 +151,14 @@ const updateProfile: RequestHandler = async (req, res) => {
   const parsed = updateProfileSchema.safeParse(req.body);
 
   if (!parsed.success) {
-    return res.status(400).json({
-      error: "Invalid profile details.",
-      details: validationDetails(parsed.error),
-    });
+    return res
+      .status(400)
+      .json(apiError("Invalid profile details.", validationDetails(parsed.error)));
   }
 
   const userId = res.locals.auth?.userId;
   if (!userId) {
-    return res.status(401).json({ error: "Unauthorized." });
+    return res.status(401).json(apiError("Unauthorized."));
   }
 
   const { name, bio, profileImageUrl } = parsed.data;
@@ -186,14 +191,14 @@ const updateProfile: RequestHandler = async (req, res) => {
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2002"
     ) {
-      return res.status(409).json({ error: "That name is already in use." });
+      return res.status(409).json(apiError("That name is already in use."));
     }
 
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2025"
     ) {
-      return res.status(404).json({ error: "Profile not found." });
+      return res.status(404).json(apiError("Profile not found."));
     }
 
     throw error;
@@ -206,22 +211,24 @@ router.patch("/:userId", requireOwnProfile, updateProfile);
 const uploadProfileImage: RequestHandler = async (req, res) => {
   const userId = res.locals.auth?.userId;
   if (!userId) {
-    return res.status(401).json({ error: "Unauthorized." });
+    return res.status(401).json(apiError("Unauthorized."));
   }
 
   if (!req.file) {
-    return res.status(400).json({
-      error: "Choose a JPEG, PNG, or WebP image.",
-      details: [{ field: "image", message: "An image file is required." }],
-    });
+    return res
+      .status(400)
+      .json(apiError("Choose a JPEG, PNG, or WebP image.", [
+        { field: "image", message: "An image file is required." },
+      ]));
   }
 
   const processedImage = await normalizeUploadedImage(req.file);
   if (!processedImage) {
-    return res.status(400).json({
-      error: "The uploaded file is not a valid supported image.",
-      details: [{ field: "image", message: "Upload a valid JPEG, PNG, or WebP image." }],
-    });
+    return res
+      .status(400)
+      .json(apiError("The uploaded file is not a valid supported image.", [
+        { field: "image", message: "Upload a valid JPEG, PNG, or WebP image." },
+      ]));
   }
 
   const existingUser = await prisma.user.findUnique({
@@ -229,7 +236,7 @@ const uploadProfileImage: RequestHandler = async (req, res) => {
     select: { profileImageUrl: true },
   });
   if (!existingUser) {
-    return res.status(404).json({ error: "Profile not found." });
+    return res.status(404).json(apiError("Profile not found."));
   }
 
   const filename = `${randomUUID()}.webp`;
@@ -269,7 +276,7 @@ const uploadProfileImage: RequestHandler = async (req, res) => {
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2025"
     ) {
-      return res.status(404).json({ error: "Profile not found." });
+      return res.status(404).json(apiError("Profile not found."));
     }
 
     throw error;

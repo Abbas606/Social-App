@@ -4,6 +4,7 @@ import path from "node:path";
 import multer from "multer";
 import { RequestHandler, Router } from "express";
 import { z } from "zod";
+import { apiError } from "../lib/api-error";
 import { validationDetails } from "../lib/input-validation";
 import { prisma } from "../lib/prisma";
 import {
@@ -35,10 +36,13 @@ const parsePostImageUpload: RequestHandler = (req, res, next) => {
     }
 
     if (error instanceof multer.MulterError && error.code === "LIMIT_FILE_SIZE") {
-      res.status(413).json({
-        error: "Post images must be 5 MB or smaller.",
-        details: [{ field: "image", message: "Image must be 5 MB or smaller." }],
-      });
+      res
+        .status(413)
+        .json(
+          apiError("Post images must be 5 MB or smaller.", [
+            { field: "image", message: "Image must be 5 MB or smaller." },
+          ]),
+        );
       return;
     }
 
@@ -46,10 +50,13 @@ const parsePostImageUpload: RequestHandler = (req, res, next) => {
       error instanceof multer.MulterError && error.field
         ? error.field
         : "image";
-    res.status(400).json({
-      error: "Upload one JPEG, PNG, or WebP image.",
-      details: [{ field, message: "Upload one supported image file." }],
-    });
+    res
+      .status(400)
+      .json(
+        apiError("Upload one JPEG, PNG, or WebP image.", [
+          { field, message: "Upload one supported image file." },
+        ]),
+      );
   });
 };
 
@@ -88,15 +95,17 @@ const createCommentSchema = z
 router.get("/", async (req, res) => {
   const userId = res.locals.auth?.userId;
   if (!userId) {
-    return res.status(401).json({ error: "Unauthorized." });
+    return res.status(401).json(apiError("Unauthorized."));
   }
 
   const parsed = feedQuerySchema.safeParse(req.query);
   if (!parsed.success) {
-    return res.status(400).json({
-      error: "Feed limit must be between 1 and 50 and cursor must be a post ID.",
-      details: validationDetails(parsed.error, "query"),
-    });
+    return res.status(400).json(
+      apiError(
+        "Feed limit must be between 1 and 50 and cursor must be a post ID.",
+        validationDetails(parsed.error, "query"),
+      ),
+    );
   }
 
   const { limit, cursor } = parsed.data;
@@ -131,15 +140,19 @@ router.get("/", async (req, res) => {
 router.post("/", parsePostImageUpload, async (req, res) => {
   const authorId = res.locals.auth?.userId;
   if (!authorId) {
-    return res.status(401).json({ error: "Unauthorized." });
+    return res.status(401).json(apiError("Unauthorized."));
   }
 
   const parsed = createPostSchema(Boolean(req.file)).safeParse(req.body);
   if (!parsed.success) {
-    return res.status(400).json({
-      error: "A post requires a subject and either text or an image.",
-      details: validationDetails(parsed.error),
-    });
+    return res
+      .status(400)
+      .json(
+        apiError(
+          "A post requires a subject and either text or an image.",
+          validationDetails(parsed.error),
+        ),
+      );
   }
 
   let imageUrl: string | null = null;
@@ -147,10 +160,13 @@ router.post("/", parsePostImageUpload, async (req, res) => {
   if (req.file) {
     const processedImage = await normalizeUploadedImage(req.file);
     if (!processedImage) {
-      return res.status(400).json({
-        error: "The uploaded file is not a valid supported image.",
-        details: [{ field: "image", message: "Upload a valid JPEG, PNG, or WebP image." }],
-      });
+      return res
+        .status(400)
+        .json(
+          apiError("The uploaded file is not a valid supported image.", [
+            { field: "image", message: "Upload a valid JPEG, PNG, or WebP image." },
+          ]),
+        );
     }
 
     const filename = `${randomUUID()}.webp`;
@@ -202,18 +218,19 @@ router.post("/", parsePostImageUpload, async (req, res) => {
 router.get("/:postId/comments", async (req, res) => {
   const postId = z.string().uuid().safeParse(req.params.postId);
   if (!postId.success) {
-    return res.status(400).json({
-      error: "Invalid post ID.",
-      details: [{ field: "postId", message: "Expected a UUID." }],
-    });
+    return res
+      .status(400)
+      .json(apiError("Invalid post ID.", [{ field: "postId", message: "Expected a UUID." }]));
   }
 
   const parsed = commentQuerySchema.safeParse(req.query);
   if (!parsed.success) {
-    return res.status(400).json({
-      error: "Comment limit must be between 1 and 50 and cursor must be a comment ID.",
-      details: validationDetails(parsed.error, "query"),
-    });
+    return res.status(400).json(
+      apiError(
+        "Comment limit must be between 1 and 50 and cursor must be a comment ID.",
+        validationDetails(parsed.error, "query"),
+      ),
+    );
   }
 
   const post = await prisma.post.findUnique({
@@ -221,7 +238,7 @@ router.get("/:postId/comments", async (req, res) => {
     select: { id: true },
   });
   if (!post) {
-    return res.status(404).json({ error: "Post not found." });
+    return res.status(404).json(apiError("Post not found."));
   }
 
   const { limit, cursor } = parsed.data;
@@ -247,23 +264,26 @@ router.get("/:postId/comments", async (req, res) => {
 router.post("/:postId/comments", async (req, res) => {
   const userId: string | undefined = res.locals.auth?.userId;
   if (!userId) {
-    return res.status(401).json({ error: "Unauthorized." });
+    return res.status(401).json(apiError("Unauthorized."));
   }
 
   const postId = z.string().uuid().safeParse(req.params.postId);
   if (!postId.success) {
-    return res.status(400).json({
-      error: "Invalid post ID.",
-      details: [{ field: "postId", message: "Expected a UUID." }],
-    });
+    return res
+      .status(400)
+      .json(apiError("Invalid post ID.", [{ field: "postId", message: "Expected a UUID." }]));
   }
 
   const parsed = createCommentSchema.safeParse(req.body);
   if (!parsed.success) {
-    return res.status(400).json({
-      error: "Comment text is required and must be at most 1000 characters.",
-      details: validationDetails(parsed.error),
-    });
+    return res
+      .status(400)
+      .json(
+        apiError(
+          "Comment text is required and must be at most 1000 characters.",
+          validationDetails(parsed.error),
+        ),
+      );
   }
 
   const post = await prisma.post.findUnique({
@@ -271,7 +291,7 @@ router.post("/:postId/comments", async (req, res) => {
     select: { id: true },
   });
   if (!post) {
-    return res.status(404).json({ error: "Post not found." });
+    return res.status(404).json(apiError("Post not found."));
   }
 
   const comment = await prisma.postComment.create({
@@ -297,15 +317,14 @@ router.post("/:postId/comments", async (req, res) => {
 router.put("/:postId/like", async (req, res) => {
   const userId: string | undefined = res.locals.auth?.userId;
   if (!userId) {
-    return res.status(401).json({ error: "Unauthorized." });
+    return res.status(401).json(apiError("Unauthorized."));
   }
 
   const parsedPostId = z.string().uuid().safeParse(req.params.postId);
   if (!parsedPostId.success) {
-    return res.status(400).json({
-      error: "Invalid post ID.",
-      details: [{ field: "postId", message: "Expected a UUID." }],
-    });
+    return res
+      .status(400)
+      .json(apiError("Invalid post ID.", [{ field: "postId", message: "Expected a UUID." }]));
   }
   const postId: string = parsedPostId.data;
 
@@ -314,7 +333,7 @@ router.put("/:postId/like", async (req, res) => {
     select: { id: true },
   });
   if (!post) {
-    return res.status(404).json({ error: "Post not found." });
+    return res.status(404).json(apiError("Post not found."));
   }
 
   await prisma.postLike.upsert({
@@ -334,15 +353,14 @@ router.put("/:postId/like", async (req, res) => {
 router.delete("/:postId/like", async (req, res) => {
   const userId: string | undefined = res.locals.auth?.userId;
   if (!userId) {
-    return res.status(401).json({ error: "Unauthorized." });
+    return res.status(401).json(apiError("Unauthorized."));
   }
 
   const parsedPostId = z.string().uuid().safeParse(req.params.postId);
   if (!parsedPostId.success) {
-    return res.status(400).json({
-      error: "Invalid post ID.",
-      details: [{ field: "postId", message: "Expected a UUID." }],
-    });
+    return res
+      .status(400)
+      .json(apiError("Invalid post ID.", [{ field: "postId", message: "Expected a UUID." }]));
   }
   const postId: string = parsedPostId.data;
 
@@ -351,7 +369,7 @@ router.delete("/:postId/like", async (req, res) => {
     select: { id: true },
   });
   if (!post) {
-    return res.status(404).json({ error: "Post not found." });
+    return res.status(404).json(apiError("Post not found."));
   }
 
   await prisma.postLike.deleteMany({ where: { userId, postId } });

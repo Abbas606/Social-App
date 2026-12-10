@@ -1,6 +1,7 @@
 import express, { NextFunction, Request, Response } from "express";
 import cookieParser from "cookie-parser";
 import { authenticate } from "./middleware/authenticate";
+import { apiError } from "./lib/api-error";
 import { profileImageDirectory, profileImageUrlPrefix } from "./lib/profile-image-storage";
 import { postImageDirectory, postImageUrlPrefix } from "./lib/post-image-storage";
 import authRoutes from "./routes/auth.routes";
@@ -51,6 +52,10 @@ app.use(
   }),
 );
 
+app.use((_req, res) => {
+  return res.status(404).json(apiError("Route not found."));
+});
+
 app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
   if (
     typeof error === "object" &&
@@ -58,10 +63,11 @@ app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
     "type" in error &&
     error.type === "entity.parse.failed"
   ) {
-    return res.status(400).json({
-      error: "Malformed JSON request body.",
-      details: [{ field: "body", message: "Request body must contain valid JSON." }],
-    });
+    return res.status(400).json(
+      apiError("Malformed JSON request body.", [
+        { field: "body", message: "Request body must contain valid JSON." },
+      ]),
+    );
   }
 
   if (
@@ -70,12 +76,13 @@ app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
     "type" in error &&
     error.type === "entity.too.large"
   ) {
-    return res.status(413).json({
-      error: "Request body is too large.",
-      details: [{ field: "body", message: "Request body exceeds the allowed size." }],
-    });
+    return res.status(413).json(
+      apiError("Request body is too large.", [
+        { field: "body", message: "Request body exceeds the allowed size." },
+      ]),
+    );
   }
 
   console.error("Unhandled API error");
-  return res.status(500).json({ error: "An unexpected error occurred." });
+  return res.status(500).json(apiError("An unexpected error occurred."));
 });

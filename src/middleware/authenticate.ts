@@ -1,6 +1,7 @@
 import { RequestHandler } from "express";
 import jwt from "jsonwebtoken";
 import { config } from "../config";
+import { apiError } from "../lib/api-error";
 
 declare global {
   namespace Express {
@@ -11,7 +12,7 @@ declare global {
 }
 
 function unauthorized(res: Parameters<RequestHandler>[1]): void {
-  res.status(401).json({ error: "Unauthorized." });
+  res.status(401).json(apiError("Unauthorized."));
 }
 
 export const authenticate: RequestHandler = (req, res, next) => {

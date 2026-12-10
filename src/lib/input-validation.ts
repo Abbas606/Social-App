@@ -1,14 +1,10 @@
 import { z } from "zod";
-
-export interface ValidationDetail {
-  field: string;
-  message: string;
-}
+import type { ApiErrorDetail } from "./api-error";
 
 export function validationDetails(
   error: z.ZodError,
   rootField = "body",
-): ValidationDetail[] {
+): ApiErrorDetail[] {
   return error.issues.flatMap((issue) => {
     const parentField = issue.path.map(String).join(".");
     if (issue.code === "unrecognized_keys") {
