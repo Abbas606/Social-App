@@ -6,16 +6,37 @@ documentation is available in [`docs/`](docs/README.md).
 
 ## Setup
 
-1. Install Node.js and PostgreSQL.
-2. Copy `.env.example` to `.env` and set `DATABASE_URL` to your PostgreSQL database.
-3. Replace `JWT_SECRET` with a random secret of at least 32 characters and set
-   `JWT_EXPIRES_IN_SECONDS` to the desired positive lifetime in seconds.
-4. Set `FRONTEND_ORIGIN` to the frontend's exact HTTP(S) origin (for example,
-   `http://localhost:5173`); the API rejects other browser origins and allows
-   credentials for the configured origin.
-5. Install dependencies with `npm install`.
-6. Create the database tables with `npm run db:migrate -- --name init`.
-7. Start the development server with `npm run dev`.
+### Run the complete app with Docker
+
+Install Docker with the Compose plugin, then run from the repository root:
+
+```sh
+cp .env.example .env
+docker compose up --build
+```
+
+In PowerShell, use `Copy-Item .env.example .env` for the first command. Open
+<http://localhost:8080> when the frontend service is healthy. Compose starts
+PostgreSQL, applies migrations and runs the empty seed automatically, then
+starts the API and frontend. There is no separate database setup step.
+
+The database and uploaded profile/post images use named volumes and survive
+`docker compose down`. `docker compose down -v` removes those volumes and
+permanently deletes their data. The example credentials and JWT secret are
+for local development only; replace them before exposing the app to a network.
+
+The API, migration runner, and frontend use pinned Node/nginx/PostgreSQL image
+versions and multi-stage builds. The frontend serves the built app and proxies
+API and upload traffic to the backend on the private Compose network.
+
+### Run services directly for development
+
+For non-Docker development, install Node.js and PostgreSQL, set
+`DATABASE_URL` to your local database, and set `FRONTEND_ORIGIN` to the
+frontend's exact HTTP(S) origin (for example, `http://localhost:5173`). Install
+dependencies with `npm install`, apply migrations with
+`npm run db:migrate -- --name init`, and start the API with `npm run dev`.
+In another terminal, run `npm install` and `npm run dev` from `client/`.
 
 The API listens on port `3000` by default. `GET /health` (and `HEAD /health`)
 is public; `GET` returns `200` with `{ "status": "ok" }`.

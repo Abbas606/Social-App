@@ -19,9 +19,13 @@ Each listed directory has one line describing its purpose. Generated folders
 ```text
 .
 ├── client/ — React and TypeScript frontend project.
+│   ├── Dockerfile — Multi-stage build for the static frontend image.
+│   ├── nginx.conf — Serves the frontend and reverse-proxies API and uploads.
 │   ├── public/ — Static browser assets such as the favicon and fallback avatar.
 │   └── src/ — Frontend application entry points, screens, and styles.
 ├── docs/ — Developer guides for the structure, data model, API, authentication, and configuration.
+├── docker-compose.yml — Runs PostgreSQL, migrations/seed, API, and frontend services.
+├── Dockerfile — Multi-stage API build with production and migration targets.
 ├── prisma/ — Prisma schema and PostgreSQL migration history.
 │   └── migrations/ — Ordered SQL migrations applied to the database.
 │       ├── 20261208185300_init/ — Creates the User table and case-insensitive email support.
@@ -110,13 +114,22 @@ Copy `.env.example` to `.env` and set values for the local environment.
 
 | Name | Required | Purpose | Example |
 | --- | --- | --- | --- |
-| `DATABASE_URL` | Yes | PostgreSQL connection string used by Prisma. | `postgresql://postgres:password@localhost:5432/social_app?schema=public` |
-| `JWT_SECRET` | Yes | Secret used to sign and verify JWTs; must be at least 32 characters. | `replace-with-a-random-secret-of-32-or-more-characters` |
+| `POSTGRES_USER` | No | PostgreSQL initial superuser/database owner for the Compose database. | `social_app` |
+| `POSTGRES_PASSWORD` | Yes for Compose | Password used by the PostgreSQL container; keep it consistent with `DATABASE_URL`. | `local-social-app-password` |
+| `POSTGRES_DB` | No | Database created by the PostgreSQL container. | `social_app` |
+| `DATABASE_URL` | Yes | PostgreSQL connection string used by Prisma. The Compose example uses `db` as the service hostname. | `postgresql://social_app:local-social-app-password@db:5432/social_app?schema=public` |
+| `JWT_SECRET` | Yes | Secret used to sign and verify JWTs; must be at least 32 characters. | `local-only-change-before-network-exposure-please` |
 | `JWT_EXPIRES_IN_SECONDS` | Yes | Positive, safe-integer token lifetime in seconds. | `3600` |
-| `FRONTEND_ORIGIN` | Yes | Exact frontend HTTP(S) origin allowed by credentialed CORS; no path or trailing slash. | `http://localhost:5173` |
-| `UPLOAD_DIR` | No | Root directory for uploaded images; relative paths resolve from the API process working directory. | `./uploads` (default) |
+| `FRONTEND_ORIGIN` | Yes | Exact frontend HTTP(S) origin allowed by credentialed CORS; no path or trailing slash. | `http://localhost:8080` |
+| `UPLOAD_DIR` | No | Root directory for uploaded images; in Compose it is mounted to the persistent `uploaded_images` volume. | `/app/uploads` |
 | `PORT` | No | API listening port. | `3000` (default) |
 | `NODE_ENV` | No | Set to `production` to enable the `Secure` attribute on the authentication cookie. | `development` |
 
 The API fails during startup if a required JWT/CORS value is missing or
 invalid. `DATABASE_URL` is consumed by Prisma when it connects to PostgreSQL.
+Compose waits for PostgreSQL health, runs `prisma migrate deploy` and the
+configured seed command in the migration service, and only then starts the
+API. The seed currently adds no rows; users create accounts through signup.
+The `postgres_data` and `uploaded_images` named volumes survive `docker compose
+down`; remove them explicitly with `docker compose down -v` to erase stored
+data.
