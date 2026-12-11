@@ -1,0 +1,122 @@
+# Developer documentation
+
+These documents describe the implementation in this repository:
+
+- [Project structure and data model](#project-structure)
+- [API reference](api.md)
+- [Authentication](authentication.md)
+- [Environment variables](#environment-variables)
+
+When a pull request changes routes, authentication, environment configuration,
+or the Prisma schema, update the matching documentation in that same pull
+request.
+
+## Project structure
+
+Each listed directory has one line describing its purpose. Generated folders
+(`node_modules/`, `dist/`, and runtime uploads) are excluded.
+
+```text
+.
+├── client/ — React and TypeScript frontend project.
+│   ├── public/ — Static browser assets such as the favicon and fallback avatar.
+│   └── src/ — Frontend application entry points, screens, and styles.
+├── docs/ — Developer guides for the structure, data model, API, authentication, and configuration.
+├── prisma/ — Prisma schema and PostgreSQL migration history.
+│   └── migrations/ — Ordered SQL migrations applied to the database.
+│       ├── 20261208185300_init/ — Creates the User table and case-insensitive email support.
+│       ├── 20261209143000_create_posts/ — Creates the initial Post table and author relation.
+│       ├── 20261209150000_add_post_subject/ — Adds a required subject and migrates existing post content.
+│       ├── 20261209151300_make_post_body_optional_add_image/ — Makes post text optional and adds image references.
+│       ├── 20261209152100_increase_post_body_limit/ — Raises the maximum stored post body length.
+│       ├── 20261209153700_add_post_feed_index/ — Adds an index for chronological feed pagination.
+│       ├── 20261209162200_add_post_likes/ — Creates the PostLike table and its user/post relations.
+│       └── 20261210132500_add_post_comments/ — Creates the PostComment table and its user/post relations.
+└── src/ — Express API application and runtime.
+    ├── lib/ — Shared API helpers for persistence, validation, errors, and image storage.
+    ├── middleware/ — Request handlers for authentication and CORS policy.
+    └── routes/ — Authentication, profile, post, like, and comment endpoints.
+```
+
+## Data model
+
+The PostgreSQL schema is defined in [`prisma/schema.prisma`](../prisma/schema.prisma).
+UUID fields use PostgreSQL `UUID`; timestamps are PostgreSQL `TIMESTAMP(3)`.
+Prisma `String?` fields are nullable. Image bytes are stored on disk; the
+database stores their URL/path references.
+
+### `User`
+
+| Field | Type | Constraints and meaning |
+| --- | --- | --- |
+| `id` | UUID | Primary key, generated UUID. |
+| `username` | String | Required and unique; used as the public profile name. |
+| `email` | `CITEXT` | Required and unique case-insensitively. |
+| `bio` | String, nullable | Optional profile biography. |
+| `profileImageUrl` | String, nullable | Optional URL/path for the profile image. |
+| `passwordHash` | String | Required bcrypt password hash; plaintext passwords are not stored. |
+| `createdAt` | DateTime | Required, defaults to the current time. |
+| `updatedAt` | DateTime | Required, automatically updated by Prisma. |
+
+Relations: one user has many `Post`, `PostLike`, and `PostComment` records.
+Deleting a user cascades to their posts, likes, and comments.
+
+### `Post`
+
+| Field | Type | Constraints and meaning |
+| --- | --- | --- |
+| `id` | UUID | Primary key, generated UUID. |
+| `subject` | `VARCHAR(150)` | Required post subject. |
+| `body` | `VARCHAR(5000)`, nullable | Optional text; an image-only post may omit it. |
+| `imageUrl` | String, nullable | Optional URL/path for the post image. |
+| `authorId` | UUID | Required foreign key to `User.id`. |
+| `createdAt` | DateTime | Required, defaults to the current time. |
+| `updatedAt` | DateTime | Required, automatically updated by Prisma. |
+
+Relations: each post belongs to one author and has many likes and comments.
+Deleting its author cascades to the post; deleting a post cascades to its
+likes and comments. Indexes support author timelines and chronological feed
+pagination.
+
+### `PostLike`
+
+| Field | Type | Constraints and meaning |
+| --- | --- | --- |
+| `userId` | UUID | Foreign key to `User.id`; part of the composite primary key. |
+| `postId` | UUID | Foreign key to `Post.id`; part of the composite primary key. |
+| `createdAt` | DateTime | Required, defaults to the current time. |
+
+Relations: each like belongs to one user and one post. The composite primary
+key `(userId, postId)` guarantees that a user can like a post at most once.
+Deleting either related user or post cascades to the like.
+
+### `PostComment`
+
+| Field | Type | Constraints and meaning |
+| --- | --- | --- |
+| `id` | UUID | Primary key, generated UUID. |
+| `body` | `VARCHAR(1000)` | Required comment text. |
+| `userId` | UUID | Required foreign key to `User.id`. |
+| `postId` | UUID | Required foreign key to `Post.id`. |
+| `createdAt` | DateTime | Required, defaults to the current time. |
+
+Relations: each comment belongs to one user and one post. Deleting either
+related user or post cascades to the comment. The `(postId, createdAt, id)`
+index supports oldest-first comment pagination.
+
+## Environment variables
+
+Copy `.env.example` to `.env` and set values for the local environment.
+
+| Name | Required | Purpose | Example |
+| --- | --- | --- | --- |
+| `DATABASE_URL` | Yes | PostgreSQL connection string used by Prisma. | `postgresql://postgres:password@localhost:5432/social_app?schema=public` |
+| `JWT_SECRET` | Yes | Secret used to sign and verify JWTs; must be at least 32 characters. | `replace-with-a-random-secret-of-32-or-more-characters` |
+| `JWT_EXPIRES_IN_SECONDS` | Yes | Positive, safe-integer token lifetime in seconds. | `3600` |
+| `FRONTEND_ORIGIN` | Yes | Exact frontend HTTP(S) origin allowed by credentialed CORS; no path or trailing slash. | `http://localhost:5173` |
+| `UPLOAD_DIR` | No | Root directory for uploaded images; relative paths resolve from the API process working directory. | `./uploads` (default) |
+| `PORT` | No | API listening port. | `3000` (default) |
+| `NODE_ENV` | No | Set to `production` to enable the `Secure` attribute on the authentication cookie. | `development` |
+
+The API fails during startup if a required JWT/CORS value is missing or
+invalid. `DATABASE_URL` is consumed by Prisma when it connects to PostgreSQL.

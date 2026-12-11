@@ -1,6 +1,9 @@
 <!-- The repository root brings together the API, frontend, and database setup documentation. -->
 # Social app API
 
+Detailed project structure, data model, API, authentication, and configuration
+documentation is available in [`docs/`](docs/README.md).
+
 ## Setup
 
 1. Install Node.js and PostgreSQL.
