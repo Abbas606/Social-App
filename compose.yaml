@@ -1,6 +1,9 @@
 services:
   db:
-    image: postgres:16.4-bookworm
+    image: social-app-db:16.16-alpine3.25
+    build:
+      context: ./database
+      dockerfile: Dockerfile
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-social_app}
@@ -26,7 +29,10 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    command: ["sh", "-c", "npx prisma migrate deploy && npx prisma db seed"]
+    command:
+      - sh
+      - -c
+      - node node_modules/prisma/build/index.js migrate deploy && node prisma/seed.cjs
 
   api:
     build:

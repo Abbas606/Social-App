@@ -25,9 +25,10 @@ The database and uploaded profile/post images use named volumes and survive
 permanently deletes their data. The example credentials and JWT secret are
 for local development only; replace them before exposing the app to a network.
 
-The API, migration runner, and frontend use pinned Node/nginx/PostgreSQL image
-versions and multi-stage builds. The frontend serves the built app and proxies
-API and upload traffic to the backend on the private Compose network.
+The API and frontend use pinned Node and Alpine image digests with multi-stage
+builds. The PostgreSQL image uses a pinned base and a freshly built, pinned
+Gosu release. The frontend serves the built app and proxies API and upload
+traffic to the backend on the private Compose network.
 
 ### Run services directly for development
 

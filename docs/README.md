@@ -23,8 +23,11 @@ Each listed directory has one line describing its purpose. Generated folders
 │   ├── nginx.conf — Serves the frontend and reverse-proxies API and uploads.
 │   ├── public/ — Static browser assets such as the favicon and fallback avatar.
 │   └── src/ — Frontend application entry points, screens, and styles.
+├── database/ — Custom PostgreSQL image with updated runtime packages.
+│   ├── .dockerignore — Restricts the database image build context.
+│   └── Dockerfile — Builds the pinned Gosu source with a patched Go toolchain.
 ├── docs/ — Developer guides for the structure, data model, API, authentication, and configuration.
-├── docker-compose.yml — Runs PostgreSQL, migrations/seed, API, and frontend services.
+├── compose.yaml — Runs PostgreSQL, migrations/seed, API, and frontend services.
 ├── Dockerfile — Multi-stage API build with production and migration targets.
 ├── prisma/ — Prisma schema and PostgreSQL migration history.
 │   └── migrations/ — Ordered SQL migrations applied to the database.

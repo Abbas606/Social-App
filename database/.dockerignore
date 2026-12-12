@@ -1,0 +1,3 @@
+# The database folder only contributes its Dockerfile to the image build.
+**
+!Dockerfile
