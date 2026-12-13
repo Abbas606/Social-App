@@ -161,3 +161,11 @@ does not persist the response-body token in browser storage.
 Signed-in users can edit their name and bio, upload/replace/remove their
 profile image, and see their email as read-only. Data-backed views show
 loading, empty, and error/retry states for the profile, feed, and comments.
+
+## Q&A (problems and their solutions)
+
+Problem 1: error related to not having the latest types
+Solution !: use "npx prisma generate" in terminal to update and resolve
+
+Problem 2: warnings about related to Dockerfile images having high/critical vulnerabilities
+Solution 2: Docker Compose to patch the vulverabilities (unresolved, does not affect the exercise)
