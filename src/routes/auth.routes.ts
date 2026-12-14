@@ -1,11 +1,15 @@
 // The src/routes folder contains Express endpoint handlers for the API's resource groups.
 import { Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
-import { Response, Router } from "express";
+import { Router } from "express";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
 import { config } from "../config";
 import { apiError } from "../lib/api-error";
+import {
+  clearAccessTokenCookie,
+  setAccessTokenCookie,
+} from "../lib/auth-cookie";
 import { validationDetails } from "../lib/input-validation";
 import { prisma } from "../lib/prisma";
 
@@ -41,29 +45,11 @@ const signInSchema = z
   })
   .strict();
 
-const accessTokenCookieOptions = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: "lax" as const,
-  path: "/",
-};
-
 function createAccessToken(userId: string): string {
   return jwt.sign({}, config.jwtSecret, {
     subject: userId,
     expiresIn: config.jwtExpiresInSeconds,
   });
-}
-
-function setAccessTokenCookie(res: Response, token: string): void {
-  res.cookie("accessToken", token, {
-    ...accessTokenCookieOptions,
-    maxAge: config.jwtExpiresInSeconds * 1000,
-  });
-}
-
-function clearAccessTokenCookie(res: Response): void {
-  res.clearCookie("accessToken", accessTokenCookieOptions);
 }
 
 router.post("/signup", async (req, res) => {

@@ -30,6 +30,7 @@ Each listed directory has one line describing its purpose. Generated folders
 ├── compose.yaml — Runs PostgreSQL, migrations/seed, API, and frontend services.
 ├── Dockerfile — Multi-stage API build with production and migration targets.
 ├── prisma/ — Prisma schema and PostgreSQL migration history.
+│   ├── seed.cjs — Idempotently upserts the demo users, posts, likes, and comments.
 │   └── migrations/ — Ordered SQL migrations applied to the database.
 │       ├── 20261208185300_init/ — Creates the User table and case-insensitive email support.
 │       ├── 20261209143000_create_posts/ — Creates the initial Post table and author relation.
@@ -125,14 +126,21 @@ Copy `.env.example` to `.env` and set values for the local environment.
 | `JWT_EXPIRES_IN_SECONDS` | Yes | Positive, safe-integer token lifetime in seconds. | `3600` |
 | `FRONTEND_ORIGIN` | Yes | Exact frontend HTTP(S) origin allowed by credentialed CORS; no path or trailing slash. | `http://localhost:8080` |
 | `UPLOAD_DIR` | No | Root directory for uploaded images; in Compose it is mounted to the persistent `uploaded_images` volume. | `/app/uploads` |
+| `DEMO_USER_PASSWORD` | Yes for seeding | Password assigned to newly created demo accounts; use a unique value outside local development. | `local-demo-password-change-me` |
 | `PORT` | No | API listening port. | `3000` (default) |
 | `NODE_ENV` | No | Set to `production` to enable the `Secure` attribute on the authentication cookie. | `development` |
 
 The API fails during startup if a required JWT/CORS value is missing or
 invalid. `DATABASE_URL` is consumed by Prisma when it connects to PostgreSQL.
-Compose waits for PostgreSQL health, runs `prisma migrate deploy` and the
-configured seed command in the migration service, and only then starts the
-API. The seed currently adds no rows; users create accounts through signup.
+Compose waits for PostgreSQL health, runs `prisma migrate deploy` and
+`prisma/seed.cjs` in the migration service, and only then starts the API. The
+seed creates four accounts, five posts, ten likes, and six comments using fixed
+IDs and upserts, so rerunning it adds no duplicates and leaves existing seeded
+records unchanged. All seeded users share `DEMO_USER_PASSWORD`; their emails
+are `maya@example.test`, `river@example.test`, `jules@example.test`, and
+`alex@example.test`. Run `npm run db:seed` to seed manually. This dataset and
+the example password are for development; replace the password before
+network-facing deployments.
 The `postgres_data` and `uploaded_images` named volumes survive `docker compose
 down`; remove them explicitly with `docker compose down -v` to erase stored
 data.

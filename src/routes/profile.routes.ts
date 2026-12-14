@@ -7,6 +7,7 @@ import multer from "multer";
 import { RequestHandler, Router } from "express";
 import { z } from "zod";
 import { apiError } from "../lib/api-error";
+import { clearAccessTokenCookie } from "../lib/auth-cookie";
 import { validationDetails } from "../lib/input-validation";
 import { prisma } from "../lib/prisma";
 import {
@@ -19,6 +20,7 @@ import {
   profileImageDirectory,
   profileImageUrlPrefix,
 } from "../lib/profile-image-storage";
+import { getStoredPostImagePath } from "../lib/post-image-storage";
 
 const router = Router();
 const profileImageUpload = multer({
@@ -155,6 +157,90 @@ router.get("/me", async (_req, res) => {
       profileImageUrl: user.profileImageUrl,
     },
   });
+});
+
+router.get("/:userId", async (req, res) => {
+  const parsedUserId = z.string().uuid().safeParse(req.params.userId);
+  if (!parsedUserId.success) {
+    return res
+      .status(400)
+      .json(apiError("Invalid profile ID.", [{ field: "userId", message: "Expected a UUID." }]));
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { id: parsedUserId.data },
+    select: {
+      username: true,
+      bio: true,
+      profileImageUrl: true,
+      createdAt: true,
+    },
+  });
+  if (!user) {
+    return res.status(404).json(apiError("Profile not found."));
+  }
+
+  return res.status(200).json({
+    profile: {
+      name: user.username,
+      bio: user.bio,
+      profileImageUrl: user.profileImageUrl,
+      createdAt: user.createdAt,
+    },
+  });
+});
+
+router.delete("/me", async (_req, res) => {
+  const userId = res.locals.auth?.userId;
+  if (!userId) {
+    return res.status(401).json(apiError("Unauthorized."));
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      profileImageUrl: true,
+      posts: { select: { imageUrl: true } },
+    },
+  });
+  if (!user) {
+    return res.status(404).json(apiError("Profile not found."));
+  }
+
+  try {
+    await prisma.user.delete({ where: { id: userId } });
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2025"
+    ) {
+      return res.status(404).json(apiError("Profile not found."));
+    }
+
+    throw error;
+  }
+
+  const imagePaths = [
+    getStoredProfileImagePath(user.profileImageUrl),
+    ...user.posts.map((post) => getStoredPostImagePath(post.imageUrl)),
+  ].filter((imagePath): imagePath is string => imagePath !== undefined);
+  for (const imagePath of imagePaths) {
+    try {
+      await unlink(imagePath);
+    } catch (error) {
+      if (
+        typeof error !== "object" ||
+        error === null ||
+        !("code" in error) ||
+        error.code !== "ENOENT"
+      ) {
+        console.error("Could not remove an image after account deletion.");
+      }
+    }
+  }
+
+  clearAccessTokenCookie(res);
+  return res.status(200).json({ message: "Account deleted." });
 });
 
 const updateProfile: RequestHandler = async (req, res) => {
